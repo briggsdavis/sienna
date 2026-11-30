@@ -18,6 +18,22 @@ export function isSampleEvent(event: EventOccurrence): event is SampleEvent {
 
 /** Placeholder events, dated relative to today, shown until real events are scheduled in the admin. */
 export function sampleEvents(today: string): SampleEvent[] {
+  return sampleList((inDays) => {
+    const date = new Date(`${today}T12:00:00Z`)
+    date.setUTCDate(date.getUTCDate() + inDays)
+    return date.toISOString().slice(0, 10)
+  })
+}
+
+const MONTH_DAYS = [4, 9, 13, 18, 23, 27]
+
+/** The same placeholders pinned to fixed days of a month, so every month on the calendar has some. */
+export function sampleEventsInMonth(first: string): SampleEvent[] {
+  let index = 0
+  return sampleList(() => `${first.slice(0, 8)}${String(MONTH_DAYS[index++]).padStart(2, "0")}`)
+}
+
+function sampleList(dateFor: (inDays: number) => string): SampleEvent[] {
   const sample = (
     id: string,
     title: string,
@@ -28,9 +44,7 @@ export function sampleEvents(today: string): SampleEvent[] {
     endTime: string,
     image: string | null,
   ) => {
-    const date = new Date(`${today}T12:00:00Z`)
-    date.setUTCDate(date.getUTCDate() + inDays)
-    const occurrence = date.toISOString().slice(0, 10)
+    const occurrence = dateFor(inDays)
     return {
       _id: `sample-${id}`,
       _creationTime: 0,

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router"
 import { EventButton } from "@/components/event-info"
 import { useScrollCorners } from "@/hooks/use-scroll-corners"
-import { eventPath, isSampleEvent, sampleEvents } from "@/lib/events"
+import { eventPath, isSampleEvent, sampleEventsInMonth } from "@/lib/events"
 import { WEEKDAYS, addDays, formatDay, formatTime, todayKey } from "@/lib/util"
 import { api } from "../../convex/_generated/api"
 
@@ -32,9 +32,9 @@ export function EventsCalendar() {
   const upcoming = useQuery(api.events.range, { from: today, to: addDays(today, 60) })
   const events =
     upcoming?.length === 0
-      ? sampleEvents(today).filter(
-          ({ occurrence }) => occurrence >= days[0] && occurrence <= days[days.length - 1],
-        )
+      ? [-1, 0, 1]
+          .flatMap((delta) => sampleEventsInMonth(shiftMonth(month, delta)))
+          .filter(({ occurrence }) => occurrence >= days[0] && occurrence <= days[days.length - 1])
       : loaded
 
   const byDay = useMemo(() => {
