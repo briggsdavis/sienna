@@ -245,7 +245,7 @@ function Shop() {
                   <select
                     value={sort}
                     onChange={(e) => setSort(e.target.value as Sort)}
-                    className="min-h-10 cursor-pointer appearance-none rounded-full border border-ink/40 bg-cream py-2 pr-11 pl-4 font-serif text-sm text-ink transition-colors hover:border-sienna hover:bg-paper-deep focus-visible:border-sienna"
+                    className="min-h-10 cursor-pointer appearance-none rounded-full bg-sienna py-2 pr-11 pl-4 font-serif text-sm text-cream transition-colors hover:bg-sienna-bright"
                   >
                     <option value="recommended">Recommended</option>
                     <option value="price-asc">Price: low to high</option>
@@ -253,7 +253,7 @@ function Shop() {
                   </select>
                   <i
                     aria-hidden="true"
-                    className="ph ph-caret-down pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-ink"
+                    className="ph ph-caret-down pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-cream"
                   />
                 </span>
               </label>
@@ -437,7 +437,7 @@ function ProductCard({ item }: { item: CateringItem }) {
         </div>
         <div className="mt-auto pt-4">
           {isSampleItem(item) ? (
-            <div className="btn-lift w-full border border-ink/20 text-ink-soft">Sample item</div>
+            <div className="btn-lift w-full bg-sienna text-cream">Sample item</div>
           ) : item.available && option ? (
             <button
               type="button"

@@ -83,19 +83,20 @@ function ContactForm() {
   }
 
   return (
-    <FadeIn>
-      <h2 className="font-display text-[clamp(2.2rem,calc(4vw*var(--site-type-scale)),3.5rem)] leading-[0.95] text-ink">
+    <FadeIn className="relative overflow-hidden rounded-2xl bg-sienna p-8 text-cream sm:p-10 lg:p-12">
+      <div className="grain pointer-events-none absolute inset-0 opacity-50 mix-blend-overlay" />
+      <h2 className="relative font-display text-[clamp(2.2rem,calc(4vw*var(--site-type-scale)),3.5rem)] leading-[0.95]">
         Send a message
       </h2>
       {status === "done" ? (
-        <div className="mt-10 border border-ink/10 bg-cream p-8" role="status">
-          <i className="ph ph-check-circle text-4xl text-sienna" />
-          <h3 className="mt-4 font-display text-3xl text-ink">Thanks, message received.</h3>
-          <p className="mt-2 font-body text-ink-soft">We'll reply within one business day.</p>
+        <div className="relative mt-10 border border-cream/30 bg-sienna-deep/40 p-8" role="status">
+          <i className="ph ph-check-circle text-4xl" />
+          <h3 className="mt-4 font-display text-3xl">Thanks, message received.</h3>
+          <p className="mt-2 font-body text-cream/85">We'll reply within one business day.</p>
           <button
             type="button"
             onClick={() => setStatus("idle")}
-            className="under mt-6 font-serif text-xs tracking-[0.25em] text-sienna uppercase"
+            className="under mt-6 font-serif text-xs tracking-[0.25em] uppercase"
           >
             Send another
           </button>
@@ -105,7 +106,7 @@ function ContactForm() {
           <Honeypot value={honeypot} onChange={setHoneypot} />
           <div className="grid gap-6 sm:grid-cols-2">
             <TextField
-              tone="light"
+              tone="dark"
               label="Name"
               required
               autoComplete="name"
@@ -113,7 +114,7 @@ function ContactForm() {
               onChange={(e) => update({ name: e.target.value })}
             />
             <TextField
-              tone="light"
+              tone="dark"
               label="Email"
               required
               type="email"
@@ -123,7 +124,7 @@ function ContactForm() {
             />
           </div>
           <TextField
-            tone="light"
+            tone="dark"
             label="Phone (optional)"
             type="tel"
             autoComplete="tel"
@@ -131,18 +132,18 @@ function ContactForm() {
             onChange={(e) => update({ phone: e.target.value })}
           />
           <TextArea
-            tone="light"
+            tone="dark"
             label="Message"
             required
             rows={6}
             value={form.message}
             onChange={(e) => update({ message: e.target.value })}
           />
-          <FormError tone="light" message={error} />
+          <FormError tone="dark" message={error} />
           <button
             type="submit"
             disabled={status === "sending"}
-            className="btn-lift w-fit bg-sienna text-cream hover:bg-sienna-bright disabled:opacity-60"
+            className="btn-lift w-fit bg-cream text-sienna hover:bg-paper disabled:opacity-60"
           >
             <i className="ph ph-paper-plane-tilt text-base" />
             {status === "sending" ? "Sending..." : "Send message"}

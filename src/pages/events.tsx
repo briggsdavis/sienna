@@ -64,13 +64,8 @@ function Hero() {
 
 function Calendar() {
   return (
-    <section id="calendar" className="relative scroll-mt-20 bg-cream py-24 text-ink">
+    <section id="calendar" className="relative scroll-mt-20 bg-cream py-12 text-ink">
       <div className="relative mx-auto max-w-[1600px] px-6 lg:px-12">
-        <FadeIn>
-          <h2 className="mb-12 font-display text-[clamp(3rem,calc(6vw*var(--site-type-scale)),5rem)] leading-[0.9]">
-            What's on.
-          </h2>
-        </FadeIn>
         <EventsCalendar />
       </div>
     </section>

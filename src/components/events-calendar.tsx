@@ -2,6 +2,7 @@ import { useQuery } from "convex/react"
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router"
 import { EventButton } from "@/components/event-info"
+import { useScrollCorners } from "@/hooks/use-scroll-corners"
 import { eventPath, isSampleEvent, sampleEvents } from "@/lib/events"
 import { WEEKDAYS, addDays, formatDay, formatTime, todayKey } from "@/lib/util"
 import { api } from "../../convex/_generated/api"
@@ -53,6 +54,8 @@ export function EventsCalendar() {
 
   const selectedEvents = selected ? (byDay.get(selected) ?? []) : []
   const monthEvents = (events ?? []).filter((e) => e.occurrence.slice(0, 7) === month.slice(0, 7))
+  const listed = selected ? selectedEvents : monthEvents
+  const list = useScrollCorners<HTMLDivElement>(listed)
 
   const go = (delta: number) => {
     setMonth(shiftMonth(month, delta))
@@ -81,7 +84,7 @@ export function EventsCalendar() {
                 setMonth(monthStart(today))
                 setSelected(null)
               }}
-              className="inline-flex h-10 items-center rounded-full border border-ink/25 px-4 pt-[0.22em] font-serif text-2xs leading-none tracking-[0.25em] uppercase hover:border-sienna hover:text-sienna"
+              className="inline-flex h-10 items-center rounded-full bg-sienna px-4 pt-[0.22em] font-serif text-2xs leading-none tracking-[0.25em] text-cream uppercase hover:bg-sienna-bright"
             >
               Today
             </button>
@@ -170,8 +173,8 @@ export function EventsCalendar() {
         </div>
       </div>
 
-      <div aria-live="polite">
-        <div className="mb-6 flex h-10 items-center font-serif text-xs tracking-[0.4em] text-sienna uppercase">
+      <div ref={list} aria-live="polite">
+        <div className="mb-6 flex h-10 items-center font-display text-4xl">
           {selected
             ? formatDay(selected, { weekday: "long", month: "long", day: "numeric" })
             : "This month"}
@@ -190,10 +193,12 @@ export function EventsCalendar() {
           </p>
         ) : (
           <ul className="space-y-6">
-            {(selected ? selectedEvents : monthEvents).map((event) => (
+            {listed.map((event) => (
               <li
                 key={`${event._id}-${event.occurrence}`}
-                className="overflow-hidden border border-ink/10 bg-paper"
+                data-scroll-corners
+                data-scroll-corners-max="48"
+                className="scroll-rise overflow-hidden border border-ink/10 bg-paper"
               >
                 {event.image && (
                   <img
