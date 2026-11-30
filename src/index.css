@@ -7,6 +7,18 @@
 }
 
 @font-face {
+  font-family: "Knockout 52";
+  src: url("/fonts/knockout-52.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Knockout 71";
+  src: url("/fonts/knockout-71.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Knockout 26";
   src: url("/fonts/knockout-26.otf") format("opentype");
   font-display: swap;
