@@ -112,8 +112,8 @@ export function SignupForm({
             disabled={status === "sending"}
             className={`btn-lift my-1.5 ml-3 shrink-0 disabled:opacity-50 ${
               dark
-                ? "bg-cream text-sienna hover:bg-paper"
-                : "bg-sienna text-cream hover:bg-sienna-deep"
+                ? "bg-paper text-sienna hover:bg-ink hover:text-cream"
+                : "bg-sienna text-cream hover:bg-ink"
             }`}
           >
             {buttonLabel}

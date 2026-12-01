@@ -232,6 +232,12 @@ export function MenusAdmin() {
   )
 }
 
+/** The second section image, under its own field names. */
+function secondImage(value: ImageValue) {
+  const { imageId, imageUrl } = toImage(value)
+  return { image2Id: imageId, image2Url: imageUrl }
+}
+
 function SectionModal({
   menu,
   section,
@@ -246,6 +252,11 @@ function SectionModal({
   const [title, setTitle] = useState(section?.title ?? "")
   const [subtitle, setSubtitle] = useState(section?.subtitle ?? "")
   const [image, setImage] = useState<ImageValue>(section ? fromImage(section) : {})
+  const [image2, setImage2] = useState<ImageValue>(
+    section
+      ? fromImage({ imageId: section.image2Id, imageUrl: section.image2Url, image: section.image2 })
+      : {},
+  )
   const { busy, error, setError, run } = useAsync()
 
   const save = async () => {
@@ -254,6 +265,7 @@ function SectionModal({
       title: title.trim(),
       subtitle: subtitle.trim() || undefined,
       ...toImage(image),
+      ...secondImage(image2),
     }
     const ok = await run(() =>
       section ? update({ id: section._id, ...fields }) : create({ menu, ...fields }),
@@ -281,8 +293,76 @@ function SectionModal({
         <Input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
       </Field>
       <ImageField label="Section image (optional)" value={image} onChange={setImage} />
+      <ImageField
+        label="Second image (optional): for long sections, the two stack to fill the height"
+        value={image2}
+        onChange={setImage2}
+      />
       <ErrorText message={error} />
     </Modal>
+  )
+}
+
+const STICKER_PRESETS = ["Bestseller", "New", "Chef's pick", "Vegetarian", "Spicy", "Seasonal"]
+
+/** Stickers hang from the top of a catering dish's photo. Pick presets or type your own. */
+function StickerField({
+  value,
+  onChange,
+}: {
+  value: string[]
+  onChange: (value: string[]) => void
+}) {
+  const [custom, setCustom] = useState("")
+  const toggle = (label: string) =>
+    onChange(value.includes(label) ? value.filter((v) => v !== label) : [...value, label])
+  const addCustom = () => {
+    const label = custom.trim()
+    if (label && !value.includes(label)) onChange([...value, label])
+    setCustom("")
+  }
+  const all = [...STICKER_PRESETS, ...value.filter((v) => !STICKER_PRESETS.includes(v))]
+  return (
+    <div>
+      <span className="mb-1 block text-xs font-medium text-ink-soft">
+        Stickers (shown on the dish photo)
+      </span>
+      <div className="flex flex-wrap gap-1.5">
+        {all.map((label) => {
+          const on = value.includes(label)
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(label)}
+              className={`rounded-full border px-3 py-1 text-xs ${
+                on ? "border-sienna bg-sienna text-cream" : "border-ink/20 text-ink-soft"
+              }`}
+            >
+              {on && <i className="ph ph-check mr-1" />}
+              {label}
+            </button>
+          )
+        })}
+      </div>
+      <div className="mt-2 flex gap-2">
+        <Input
+          placeholder="Your own sticker, e.g. Holiday special"
+          value={custom}
+          onChange={(e) => setCustom(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault()
+              addCustom()
+            }
+          }}
+        />
+        <Button size="sm" onClick={addCustom}>
+          <i className="ph ph-plus" /> Add
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -310,6 +390,7 @@ function ItemModal({
     note: item?.note ?? "",
     serves: item?.serves ?? "",
     kitchen: item?.kitchen ?? "",
+    stickers: item?.stickers ?? [],
     available: item?.available ?? true,
     hidden: item?.hidden ?? false,
   })
@@ -337,6 +418,7 @@ function ItemModal({
       .filter((o) => o.label.trim() || o.price)
       .map((o) => ({ label: o.label.trim(), price: Number(o.price) }))
     if (catering) {
+      if (!form.desc.trim()) return setError("Add a description: it shows on the dish card")
       if (parsed.length === 0) return setError("Add at least one size and price")
       if (parsed.some((o) => !o.label || !Number.isFinite(o.price) || o.price <= 0)) {
         return setError("Each size needs a label and a price above zero")
@@ -351,6 +433,7 @@ function ItemModal({
       note: form.note.trim() || undefined,
       serves: form.serves.trim() || undefined,
       kitchen: (form.kitchen || undefined) as "emporio" | "mezzo" | undefined,
+      stickers: catering && form.stickers.length ? form.stickers : undefined,
       options: catering ? parsed : undefined,
       available: form.available,
       hidden: form.hidden,
@@ -452,6 +535,7 @@ function ItemModal({
               </Select>
             </Field>
           </div>
+          <StickerField value={form.stickers} onChange={(stickers) => set({ stickers })} />
           <ImageField label="Photo" value={image} onChange={setImage} />
         </>
       ) : (

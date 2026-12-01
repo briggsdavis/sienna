@@ -32,7 +32,7 @@ export function UpcomingEvents() {
       id="upcoming-events"
       ref={region}
       aria-labelledby="upcoming-events-title"
-      className="scroll-mt-20 bg-linear-to-b from-sienna-deep via-sienna to-sienna-bright py-18 text-cream md:py-24 lg:py-28"
+      className="scroll-mt-20 bg-linear-to-b from-sienna-deep to-sienna py-18 text-cream md:py-24 lg:py-28"
     >
       <div className="site-container">
         <FadeIn
@@ -47,7 +47,7 @@ export function UpcomingEvents() {
           </h2>
           <Link
             to="/events"
-            className="btn-lift shrink-0 border border-cream/60 text-cream hover:bg-cream hover:text-sienna"
+            className="btn-lift shrink-0 border border-cream/60 text-cream hover:border-ink hover:bg-ink"
           >
             All events <i aria-hidden="true" className="ph ph-arrow-right" />
           </Link>
@@ -103,7 +103,7 @@ export function UpcomingEvents() {
                       </div>
                     </FadeIn>
                     <div
-                      className={`scroll-grow aspect-[3/2] w-full overflow-hidden bg-sienna-deep ${reversed ? "order-first" : ""}`}
+                      className={`photo-frame scroll-grow relative aspect-[3/2] w-full overflow-hidden bg-sienna-deep ${reversed ? "order-first" : ""}`}
                       data-scroll-corners
                     >
                       <img

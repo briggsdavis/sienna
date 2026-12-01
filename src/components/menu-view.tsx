@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react"
+import { Link } from "react-router"
 import { FadeIn } from "@/components/fade-in"
 import type { IconName } from "@/components/mezzo-value-icon"
 import { ParallaxImage } from "@/components/parallax-image"
@@ -48,6 +49,8 @@ import type { Doc } from "../../convex/_generated/dataModel"
 
 export type MenuSection = Doc<"menuSections"> & {
   image: string | null
+  /** Optional second photo, stacked under the first for long sections. */
+  image2?: string | null
   items: (Doc<"menuItems"> & { image: string | null })[]
 }
 
@@ -104,7 +107,7 @@ export function sectionTone(restaurant: FloorId, index: number, count: number) {
       : {
           ...DARK_TONE,
           // The same deep-to-bright red gradient as Upcoming Events on the home page.
-          bg: "bg-linear-to-b from-sienna-deep via-sienna to-sienna-bright",
+          bg: "bg-linear-to-b from-sienna-deep to-sienna",
           navBg: "bg-sienna-deep",
           dark: true,
         }
@@ -250,23 +253,44 @@ export function MenuSections({
           (mezzo
             ? (sectionPhoto ?? itemPhoto ?? "/images/mezzo/hero-guest-dining.webp")
             : (itemPhoto ?? sectionPhoto))
-        const photoFrame = `aspect-square overflow-hidden ${imageRight ? "lg:order-last" : ""}`
-        const photoContent = (
+        // A second photo stacks under the first and the pair stretch to the text's height.
+        const image2 = section.image2 ?? null
+        const photoFrame = `${image2 ? "aspect-square lg:aspect-auto lg:min-h-[16rem] lg:flex-1" : "aspect-square"} overflow-hidden`
+        const photoColumn = `${image2 ? "flex flex-col gap-6 lg:self-stretch" : ""} ${imageRight ? "lg:order-last" : ""}`
+        const tetto = restaurant === "tetto"
+        const photoContent = (image: string | null | undefined) => (
           <div
             data-scroll-corners={mezzo ? undefined : ""}
-            className={`relative flex h-full w-full items-center justify-center ${t.header} ${mezzo ? "menu-photo-mask" : "scroll-grow overflow-hidden"}`}
+            className={`relative flex h-full w-full items-center justify-center ${t.header} ${mezzo ? "menu-photo-mask" : "photo-frame scroll-grow overflow-hidden"}`}
           >
             {image ? (
               <ParallaxImage src={image} alt="" loading="lazy" speed={0.11} />
             ) : (
-              <img
-                src={FLOORS[restaurant].logo}
-                alt=""
-                loading="lazy"
-                className="max-h-24 w-2/5 object-contain brightness-0 invert"
-              />
+              <Link
+                to={FLOORS[restaurant].href}
+                aria-label={`${FLOORS[restaurant].name} home`}
+                className="flex w-2/5 justify-center"
+              >
+                <img
+                  src={FLOORS[restaurant].logo}
+                  alt=""
+                  loading="lazy"
+                  className="max-h-24 w-full object-contain brightness-0 invert transition-opacity hover:opacity-80"
+                />
+              </Link>
             )}
           </div>
+        )
+        const photos = (image2 ? [image, image2] : [image]).map((src, photo) =>
+          mezzo ? (
+            <div key={photo} className={`${photoFrame} menu-photo-entrance`} data-menu-entrance>
+              {photoContent(src)}
+            </div>
+          ) : (
+            <FadeIn key={photo} className={photoFrame}>
+              {photoContent(src)}
+            </FadeIn>
+          ),
         )
         return (
           <section
@@ -296,19 +320,22 @@ export function MenuSections({
                 imageRight ? "lg:grid-cols-[1.25fr_1fr]" : "lg:grid-cols-[1fr_1.25fr]"
               } mx-auto max-w-[1400px] px-6 lg:px-12 ${mezzo ? "motion-safe:translate-y-[var(--menu-section-offset,0px)]" : ""}`}
             >
-              {mezzo ? (
-                <div className={`${photoFrame} menu-photo-entrance`} data-menu-entrance>
-                  {photoContent}
-                </div>
-              ) : (
-                <FadeIn className={photoFrame}>{photoContent}</FadeIn>
-              )}
+              <div className={photoColumn}>{photos}</div>
               <div className="min-w-0 text-[85%]">
-                <h2 className="font-display text-[clamp(2.2em,calc(3.4vw*var(--site-type-scale)),3.5em)] leading-[0.95]">
+                {/* On cream, Emporio and Il Tetto section titles are red. Il Tetto's run twice the size. */}
+                <h2
+                  className={`font-display leading-[0.95] ${
+                    tetto
+                      ? "text-[clamp(4.4em,calc(6.8vw*var(--site-type-scale)),7em)]"
+                      : "text-[clamp(2.2em,calc(3.4vw*var(--site-type-scale)),3.5em)]"
+                  } ${!mezzo && !tone.dark ? "text-sienna" : ""}`}
+                >
                   {mezzo ? <WordReveal text={section.title} step={0.07} /> : section.title}
                 </h2>
                 {section.subtitle && (
-                  <p className={`mt-3 font-body text-[1.125em] ${tone.muted}`}>
+                  <p
+                    className={`mt-3 ${tetto ? "menu-item-name" : "font-body text-[1.125em]"} ${tone.muted}`}
+                  >
                     {mezzo ? <WordReveal text={section.subtitle} delay={0.2} /> : section.subtitle}
                   </p>
                 )}
@@ -377,11 +404,13 @@ export function SectionChips({
   onCream?: boolean
 }) {
   const t = {
-    chip: !onCream
-      ? "btn-fill btn-fill-cream border-paper/25 text-paper"
-      : restaurant === "mezzo"
-        ? "btn-fill border-sienna-deep/30 text-sienna-deep [--button-fill-color:var(--color-sienna-deep)]"
-        : "btn-fill border-sienna/30 text-sienna [--button-fill-color:var(--color-sienna)]",
+    chip:
+      restaurant === "mezzo"
+        ? "btn-lift border border-cream/30 bg-sienna-deep text-cream"
+        : // Emporio and Il Tetto: cream pills that turn brown on hover.
+          `border bg-paper text-ink hover:border-ink hover:bg-ink hover:text-cream ${
+            onCream ? "border-ink/15" : "border-paper"
+          }`,
   }
   return (
     <div className="flex flex-wrap justify-center gap-2">
@@ -389,7 +418,11 @@ export function SectionChips({
         <a
           key={section._id}
           href={`#${slug(section.title)}`}
-          className={`rounded-full border px-4 py-1.5 font-serif text-2xs tracking-[0.25em] uppercase transition-colors ${t.chip}`}
+          className={
+            restaurant === "mezzo"
+              ? t.chip
+              : `rounded-full px-4 py-1.5 font-serif text-2xs tracking-[0.25em] uppercase transition-colors ${t.chip}`
+          }
         >
           {section.title}
         </a>

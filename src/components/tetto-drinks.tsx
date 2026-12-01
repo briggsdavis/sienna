@@ -1,191 +1,10 @@
-import { useEffect, useRef, useState, type RefObject } from "react"
+import { useEffect, useRef, useState } from "react"
+import { DrinkDrawing } from "@/components/drink-drawings"
 import { EImage, EText, useEditablePageContent, useEditMode } from "@/components/editable"
-import { ROOFTOP_DRINKS, type DrinkShape } from "@/content/tetto"
-import type { createDrinkScene } from "@/lib/drink-models"
+import { ROOFTOP_DRINKS } from "@/content/tetto"
 import { unsplash } from "@/lib/site"
 
-const DRINK_SHAPES = ROOFTOP_DRINKS.map(({ shape }) => shape)
-const LAST_DRINK = DRINK_SHAPES.length - 1
-
-function easeTilt(current: number, target: number) {
-  return Math.abs(target - current) < 0.003 ? target : current + (target - current) * 0.16
-}
-
-export function TettoDrinkModel({
-  shapes,
-  pointerArea,
-  scrollArea,
-  onSelection,
-  icon,
-  className = "",
-}: {
-  shapes: readonly DrinkShape[]
-  pointerArea: RefObject<HTMLElement | null>
-  scrollArea?: RefObject<HTMLElement | null>
-  onSelection?: (index: number) => void
-  icon: string
-  className?: string
-}) {
-  const visual = useRef<HTMLDivElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const [ready, setReady] = useState(false)
-  const { editing } = useEditMode()
-
-  useEffect(() => {
-    const area = pointerArea.current
-    const region = scrollArea?.current
-    const container = visual.current
-    const surface = canvas.current
-    if (!area || !container || !surface) return
-
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
-    let model: ReturnType<typeof createDrinkScene>
-    let closed = false
-    let contextLost = false
-    let frame = 0
-    let active = -1
-    let drawnPosition = -1
-    let pointerX = 0
-    let pointerY = 0
-    let targetX = 0
-    let targetY = 0
-
-    const draw = () => {
-      frame = 0
-      const travel = region ? Math.max(1, region.offsetHeight - area.offsetHeight) : 1
-      const progress = region
-        ? Math.min(1, Math.max(0, -region.getBoundingClientRect().top / travel))
-        : 0
-      const position = progress * (shapes.length - 1)
-      const selected = Math.round(position)
-      if (selected !== active) {
-        active = selected
-        onSelection?.(selected)
-      }
-
-      const animated = !editing && !motion.matches
-      const nextX = animated ? easeTilt(pointerX, targetX) : 0
-      const nextY = animated ? easeTilt(pointerY, targetY) : 0
-      const pointerChanged = nextX !== pointerX || nextY !== pointerY
-      pointerX = nextX
-      pointerY = nextY
-      if (animated && (nextX !== targetX || nextY !== targetY)) schedule()
-
-      const pose = animated ? position : selected
-      if (pose === drawnPosition && !pointerChanged) return
-      drawnPosition = pose
-      container.style.setProperty("--drink-tilt-x", `${pointerY * 12}deg`)
-      container.style.setProperty("--drink-tilt-y", `${pointerX * 18}deg`)
-      if (!contextLost) model?.draw(pose, pointerX, pointerY)
-    }
-
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(draw)
-    }
-
-    const movePointer = (event: PointerEvent) => {
-      if (event.pointerType === "touch" || editing || motion.matches) return
-      const bounds = area.getBoundingClientRect()
-      const display = container.getBoundingClientRect()
-      const x = display.left + display.width / 2
-      const y = display.top + display.height / 2
-      const dx = event.clientX - x
-      const dy = event.clientY - y
-      targetX = Math.max(
-        -1,
-        Math.min(1, dx / Math.max(1, dx < 0 ? x - bounds.left : bounds.right - x)),
-      )
-      targetY = Math.max(
-        -1,
-        Math.min(1, dy / Math.max(1, dy < 0 ? y - bounds.top : bounds.bottom - y)),
-      )
-      schedule()
-    }
-
-    const resetPointer = () => {
-      targetX = targetY = 0
-      schedule()
-    }
-
-    const resize = () => {
-      if (container.clientWidth && container.clientHeight) {
-        model?.resize(container.clientWidth, container.clientHeight)
-      }
-      drawnPosition = -1
-      schedule()
-    }
-
-    const initialize = async () => {
-      try {
-        const { createDrinkScene } = await import("@/lib/drink-models")
-        if (closed) return
-        model = createDrinkScene(surface, shapes)
-        if (!model) return
-        resize()
-        setReady(true)
-      } catch {
-        setReady(false)
-      }
-    }
-
-    const onLost = () => {
-      contextLost = true
-      setReady(false)
-    }
-    const onRestored = () => {
-      contextLost = false
-      resize()
-      setReady(!!model)
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return
-        observer.disconnect()
-        void initialize()
-      },
-      { rootMargin: "320px" },
-    )
-    const size = new ResizeObserver(resize)
-
-    setReady(false)
-    observer.observe(container)
-    size.observe(container)
-    if (region) window.addEventListener("scroll", schedule, { passive: true })
-    area.addEventListener("pointermove", movePointer, { passive: true })
-    area.addEventListener("pointerleave", resetPointer)
-    motion.addEventListener("change", resetPointer)
-    surface.addEventListener("webglcontextlost", onLost)
-    surface.addEventListener("webglcontextrestored", onRestored)
-    draw()
-
-    return () => {
-      closed = true
-      observer.disconnect()
-      size.disconnect()
-      window.removeEventListener("scroll", schedule)
-      area.removeEventListener("pointermove", movePointer)
-      area.removeEventListener("pointerleave", resetPointer)
-      motion.removeEventListener("change", resetPointer)
-      surface.removeEventListener("webglcontextlost", onLost)
-      surface.removeEventListener("webglcontextrestored", onRestored)
-      if (frame) cancelAnimationFrame(frame)
-      model?.dispose()
-    }
-  }, [editing, onSelection, pointerArea, scrollArea, shapes])
-
-  return (
-    <div
-      ref={visual}
-      aria-hidden="true"
-      data-model-ready={ready}
-      className={`tetto-drink-display relative isolate ${className}`}
-    >
-      <canvas ref={canvas} className="absolute inset-0 size-full" />
-      <i className={`tetto-drink-fallback ph-duotone ${icon}`} />
-    </div>
-  )
-}
+const LAST_DRINK = ROOFTOP_DRINKS.length - 1
 
 /** Scroll distance for the skyline to open up and the card to arrive, in svh. */
 const ZOOM_SVH = 110
@@ -206,6 +25,31 @@ export function RooftopDrinks() {
   const [cardShown, setCardShown] = useState(false)
   const copy = useEditablePageContent()
   const { editing } = useEditMode()
+
+  // The drink on show follows the scroll through the track.
+  useEffect(() => {
+    const region = track.current
+    const view = stage.current
+    if (!region || !view) return
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const travel = Math.max(1, region.offsetHeight - view.offsetHeight)
+      const progress = Math.min(1, Math.max(0, -region.getBoundingClientRect().top / travel))
+      setActive(Math.round(progress * LAST_DRINK))
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener("scroll", schedule, { passive: true })
+    window.addEventListener("resize", schedule)
+    return () => {
+      window.removeEventListener("scroll", schedule)
+      window.removeEventListener("resize", schedule)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [])
 
   useEffect(() => {
     const el = section.current
@@ -310,14 +154,17 @@ export function RooftopDrinks() {
               />
             </p>
             <div className="mt-3 grid items-center gap-3 md:mt-6 md:grid-cols-[1fr_0.95fr] md:gap-12">
-              <TettoDrinkModel
-                shapes={DRINK_SHAPES}
-                pointerArea={stage}
-                scrollArea={track}
-                onSelection={setActive}
-                icon={ROOFTOP_DRINKS[active].icon}
-                className="roof-drink-visual"
-              />
+              {/* Line drawings in the style of the building drawing, cross-fading per drink. */}
+              <div aria-hidden="true" className="roof-drink-visual relative text-crimson">
+                {ROOFTOP_DRINKS.map((drink, index) => (
+                  <DrinkDrawing
+                    key={drink.shape}
+                    shape={drink.shape}
+                    className="drink-drawing-swap absolute inset-0 m-auto h-full w-full"
+                    active={index === active}
+                  />
+                ))}
+              </div>
               <div>
                 <div className="tetto-drink-notes">
                   {ROOFTOP_DRINKS.map((drink, index) => (

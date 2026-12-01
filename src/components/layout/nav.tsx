@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router"
 import { ExternalLink } from "@/components/external-link"
 import { AnnouncementBar } from "@/components/marketing"
 import { reserveSummary, useSettings } from "@/components/reserve"
+import { Wordmark } from "@/components/wordmark"
 import { useTrackClick } from "@/lib/analytics"
 import { useCart } from "@/lib/cart"
 import { ADDRESS, FLOORS, PHONE, type FloorId } from "@/lib/site"
@@ -183,6 +184,23 @@ function RestaurantLinks({ onPick }: { onPick: () => void }) {
   )
 }
 
+/** Brown "Order now" pill that opens online ordering (the URL set in admin settings). */
+function OrderNow({ className = "" }: { className?: string }) {
+  const settings = useSettings()
+  if (!settings?.orderUrl) return null
+  // The wrapper carries the visibility class: .btn-lift sets its own display.
+  return (
+    <span className={className}>
+      <ExternalLink
+        href={settings.orderUrl}
+        className="btn-lift nav-reserve bg-ink text-cream [--button-letter-spacing:0.12em] hover:bg-sienna"
+      >
+        Order now
+      </ExternalLink>
+    </span>
+  )
+}
+
 /** `solid` keeps the light bar from the top, for pages with no dark hero behind it. */
 export function Nav({ solid = false }: { solid?: boolean }) {
   const { scrolled, hidden } = useHideOnScroll()
@@ -222,7 +240,7 @@ export function Nav({ solid = false }: { solid?: boolean }) {
   // Mezzo pages keep the darker red for the Reserve button.
   const reserveHover = mezzoPage
     ? `btn-fill ${transparent ? "btn-fill-cream" : "[--button-fill-color:var(--color-ink)]"}`
-    : "hover:bg-sienna-bright"
+    : "hover:bg-ink"
   const closeMenu = () => setMenuOpen(false)
 
   return (
@@ -238,7 +256,11 @@ export function Nav({ solid = false }: { solid?: boolean }) {
             transparent ? "bg-transparent" : "bg-paper shadow-[0_3px_12px_rgba(26,18,11,0.09)]"
           }`}
         >
-          <div className="relative site-container flex items-center justify-between gap-6 py-4">
+          <div
+            className={`relative site-container flex items-center justify-between gap-6 transition-[padding] duration-500 ${
+              scrolled ? "py-4" : "py-4 sm:py-6"
+            }`}
+          >
             <button
               ref={menuTrigger}
               type="button"
@@ -256,19 +278,18 @@ export function Nav({ solid = false }: { solid?: boolean }) {
               <span aria-hidden="true" className="h-px w-5 bg-current" />
             </button>
 
-            <div className="absolute left-1/2 max-w-[22%] -translate-x-1/2 min-[400px]:max-w-[36%]">
-              <Link to="/" className="flex items-center">
-                <img
-                  src="/images/brand/sienna-mercato-logo.png"
-                  alt="Sienna Mercato"
-                  className={`h-9 w-auto object-contain transition-all duration-500 ${
-                    transparent ? "brightness-0 invert" : "brightness-0"
-                  }`}
+            {/* The wordmark lands at twice its size and shrinks once the page scrolls. */}
+            <div className="absolute top-1/2 left-1/2 max-w-[30%] -translate-x-1/2 -translate-y-1/2 sm:max-w-[36%]">
+              <Link to="/" className="block">
+                <Wordmark
+                  className={`max-w-full transition-[height,color] duration-500 ${
+                    scrolled ? "h-6 sm:h-8" : "h-7 sm:h-[2.8rem]"
+                  } ${transparent ? "text-cream" : "text-ink"}`}
                 />
               </Link>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {count > 0 && (
                 <button
                   type="button"
@@ -282,6 +303,7 @@ export function Nav({ solid = false }: { solid?: boolean }) {
                   </span>
                 </button>
               )}
+              <OrderNow className="hidden sm:contents" />
               <Dropdown
                 label={<span>Reserve</span>}
                 open={reserveOpen}
@@ -363,12 +385,13 @@ export function Nav({ solid = false }: { solid?: boolean }) {
               Three floors on Penn Avenue
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
+              <OrderNow className="contents sm:hidden" />
               {FLOOR_IDS.map((id) => (
                 <Link
                   key={id}
                   to={`${FLOORS[id].href}#reserve`}
                   onClick={closeMenu}
-                  className="btn-lift btn-fill btn-fill-cream border border-cream/50 text-cream"
+                  className="btn-lift border border-cream/50 text-cream hover:border-ink hover:bg-ink"
                 >
                   Reserve {FLOORS[id].name}
                 </Link>

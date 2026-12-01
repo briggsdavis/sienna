@@ -117,7 +117,7 @@ export function CartDrawer() {
                     <img
                       src={line.image}
                       alt=""
-                      className="h-16 w-16 shrink-0 rounded-full object-cover"
+                      className="h-16 w-16 shrink-0 rounded-lg object-cover"
                     />
                   )}
                   <div className="flex-1">
@@ -163,7 +163,7 @@ export function CartDrawer() {
               <Link
                 to="/catering/checkout"
                 onClick={() => setOpen(false)}
-                className="btn-lift mt-5 w-full bg-sienna text-cream hover:bg-sienna-bright"
+                className="btn-lift mt-5 w-full bg-sienna text-cream hover:bg-ink"
               >
                 Continue to request
                 <i className="ph ph-arrow-right text-sm" />

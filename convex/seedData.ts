@@ -7,6 +7,7 @@ export type SeedItem = {
   note?: string
   serves?: string
   kitchen?: "emporio" | "mezzo"
+  stickers?: string[]
   imageUrl?: string
 }
 
@@ -696,6 +697,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
       items: [
         {
           name: "Choice of Two Meatballs",
+          desc: "Pick two of our house meatballs, simmered in your choice of sauce and finished with parmesan.",
           options: [
             {
               label: "Tray",
@@ -707,9 +709,11 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
             "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=900&q=85",
           note: "ten sauces",
           serves: "serves 25",
+          stickers: ["Bestseller"],
         },
         {
           name: "Chicken Parmesan",
+          desc: "Breaded chicken cutlets baked with marinara and melted mozzarella.",
           options: [
             {
               label: "Half pan",
@@ -726,6 +730,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Cheesy Bread",
+          desc: "Warm bread baked with provolone, parmesan and garlic butter.",
           options: [
             {
               label: "Half pan",
@@ -742,6 +747,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Buffalo Chicken Balls",
+          desc: "Fried chicken meatballs tossed in buffalo sauce, with bleu cheese and celery.",
           options: [
             {
               label: "Half pan",
@@ -758,6 +764,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Mac & Cheese",
+          desc: "Cavatappi in our house three-cheese sauce, baked until golden on top.",
           options: [
             {
               label: "Half pan",
@@ -774,6 +781,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Shepherd's Pie",
+          desc: "Braised beef and vegetables under a crust of buttery mashed potatoes.",
           options: [
             {
               label: "Half pan",
@@ -786,6 +794,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Mashed Potatoes",
+          desc: "Yukon golds whipped with butter, cream and roasted garlic.",
           options: [
             {
               label: "Half pan",
@@ -802,6 +811,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Roasted Brussels Sprouts",
+          desc: "Crispy roasted sprouts with balsamic glaze and parmesan.",
           options: [
             {
               label: "Half pan",
@@ -823,6 +833,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
       items: [
         {
           name: "Mini Crab Cakes",
+          desc: "Bite-size lump crab cakes, seared crisp, with lemon aioli.",
           options: [
             {
               label: "Half pan",
@@ -839,6 +850,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Hand-Tossed Pizza",
+          desc: "Our wood-fired pizza with house marinara and mozzarella, cut into eight.",
           options: [
             {
               label: "One topping",
@@ -856,6 +868,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Chicken • Veal Picatta",
+          desc: "Thin-pounded chicken or veal in a bright lemon, caper and white wine sauce.",
           options: [
             {
               label: "Half pan",
@@ -872,6 +885,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Chicken • Veal Marsala",
+          desc: "Chicken or veal with mushrooms in a rich marsala wine sauce.",
           options: [
             {
               label: "Half pan",
@@ -893,6 +907,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
       items: [
         {
           name: "Cheese & Charcuterie",
+          desc: "Three cured meats and three cheeses with pickles, chutney and crackers.",
           options: [
             {
               label: "Half pan",
@@ -910,6 +925,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Caprese with Focaccia",
+          desc: "Fresh mozzarella, tomato and basil with olive oil, served with house focaccia.",
           options: [
             {
               label: "Half pan",
@@ -931,6 +947,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
       items: [
         {
           name: "Rigatoni Bolognese",
+          desc: "Rigatoni in a slow-cooked beef and pork bolognese, topped with parmesan.",
           options: [
             {
               label: "Half pan",
@@ -947,6 +964,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Stuffed Shells",
+          desc: "Jumbo shells filled with ricotta (or sausage), baked in marinara under mozzarella.",
           options: [
             {
               label: "Half pan",
@@ -969,6 +987,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
       items: [
         {
           name: "Cookies",
+          desc: "Fresh-baked chocolate chip and oatmeal raisin cookies.",
           options: [
             {
               label: "Half pan",
@@ -986,6 +1005,7 @@ export const MENUS: Record<"emporio" | "mezzo" | "tetto" | "catering", SeedSecti
         },
         {
           name: "Cannolis",
+          desc: "Crisp shells piped to order with sweet ricotta cream. Pick two flavors.",
           options: [
             {
               label: "Dozen",

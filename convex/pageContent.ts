@@ -9,12 +9,18 @@ export const forPage = query({
       .query("pageContent")
       .withIndex("by_page_and_key", (q) => q.eq("page", args.page))
       .take(500)
-    const content: Record<string, { text?: string; href?: string; image?: string | null }> = {}
+    const content: Record<
+      string,
+      { text?: string; href?: string; image?: string | null; video?: boolean }
+    > = {}
     for (const row of rows) {
+      // An uploaded file can be a video (the home hero accepts one).
+      const file = row.imageId ? await ctx.db.system.get("_storage", row.imageId) : null
       content[row.key] = {
         text: row.text,
         href: row.href,
         image: row.imageId || row.imageUrl ? await resolveImage(ctx, row) : undefined,
+        video: file?.contentType?.startsWith("video/") || undefined,
       }
     }
     return content

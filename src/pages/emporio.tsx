@@ -1,14 +1,16 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import hoagiePhoto from "@/assets/emporio-hoagie.jpg"
 import { EImage, ELink, EText, PageContent, useEditMode } from "@/components/editable"
-import { EmporioSauces } from "@/components/emporio-sauces"
+import { EmporioMeatballs } from "@/components/emporio-meatballs"
 import { EmporioSpecials } from "@/components/emporio-specials"
+import { ExternalLink } from "@/components/external-link"
 import { FloorIntro } from "@/components/floor-intro"
 import { HappyHour } from "@/components/happy-hour"
 import { RestaurantHero } from "@/components/hero"
 import { PageShortcuts } from "@/components/page-shortcuts"
 import { ParallaxImage } from "@/components/parallax-image"
 import { useSettings } from "@/components/reserve"
+import { SauceCarousel } from "@/components/sauce-carousel"
 import { Seo, restaurantJsonLd } from "@/components/seo"
 import { BALL_TYPES, HAPPY_HOUR_DEALS, STATS } from "@/content/emporio"
 import { useScrollCorners } from "@/hooks/use-scroll-corners"
@@ -30,6 +32,7 @@ const BALL_STRIPS = [
 const BOWL_SECTIONS = [
   { label: "Pick a base", href: "#bases" },
   { label: "Choose your meatballs", href: "#five-balls" },
+  { label: "Choose your meatball", href: "#meatballs" },
   { label: "Choose a sauce", href: "#sauces" },
 ] as const
 
@@ -121,6 +124,7 @@ export function Emporio() {
           <FloorIntro
             tone="sienna"
             scrollCorners
+            padding="pt-16 pb-12 md:pt-20 md:pb-14"
             image={
               <EImage k="intro.image" d={unsplash("1529042410759-befb1204b468", 1200, 80)}>
                 {(src) => (
@@ -155,24 +159,55 @@ export function Emporio() {
         <BowlGuide />
         <Bases />
         <Balls />
-        <EmporioSauces />
+        <EmporioMeatballs />
+        <SauceCarousel />
         <BallOfTheMonth />
         <HappyHour
+          eyebrow={<EText k="happy.schedule" d="Tuesday to Friday, 4:30 to 6:30" />}
           title={<EText k="happy.title" d="Happy Hour." />}
-          titleSize="text-[clamp(3rem,calc(7vw*var(--site-type-scale)),5.5rem)]"
+          titleSize="font-ultra text-[clamp(2.75rem,calc(6vw*var(--site-type-scale)),5rem)]"
+          large
           body={
             <EText
               k="happy.body"
               d="Tuesday through Friday, 4:30 to 6:30. Half off the things that matter, full price on the espresso martinis, except they're $5."
             />
           }
-          schedule={<EText k="happy.schedule" d="Tue to Fri, 4:30 to 6:30 PM" />}
           deals={HAPPY_HOUR_DEALS}
           dealsDelay={0.15}
         />
         <ClosingStrip />
       </div>
     </PageContent>
+  )
+}
+
+/** "Step N" in Emporio's display face over the step's name in Ultra. */
+function StepTitle({ id, step, title }: { id: string; step: ReactNode; title: ReactNode }) {
+  return (
+    <h2 id={id} className="leading-none">
+      <span className="block font-display text-[clamp(1.5rem,2.6vw,2.25rem)] tracking-wide uppercase">
+        {step}
+      </span>
+      <span className="mt-2 block font-ultra text-[clamp(2.4rem,calc(6vw*var(--site-type-scale)),5rem)] leading-[1.02] uppercase">
+        {title}
+      </span>
+    </h2>
+  )
+}
+
+/** Red "Order now" pill that opens online ordering. */
+function OrderNowButton({ className = "" }: { className?: string }) {
+  const settings = useSettings()
+  if (!settings) return null
+  return (
+    <ExternalLink
+      href={settings.orderUrl}
+      className={`btn-lift bg-sienna text-cream hover:bg-ink ${className}`}
+    >
+      <i aria-hidden="true" className="ph ph-bag" />
+      Order now
+    </ExternalLink>
   )
 }
 
@@ -190,7 +225,7 @@ function Hero() {
               k="hero.orderLink"
               label="Order pickup"
               href={settings.orderUrl}
-              className="btn-lift group bg-paper text-ink hover:bg-cream"
+              className="btn-lift group bg-paper text-ink hover:bg-sienna hover:text-cream"
             >
               {(label) => (
                 <>
@@ -205,7 +240,7 @@ function Hero() {
             k="hero.menuLink"
             label="View the menu"
             href={FLOORS.emporio.menuHref}
-            className="btn-lift group border border-cream/40 text-cream hover:border-cream hover:bg-cream/10"
+            className="btn-lift group bg-sienna text-cream hover:bg-ink"
           >
             {(label) => (
               <>
@@ -238,11 +273,7 @@ function BowlGuide() {
           className="mt-8 flex flex-wrap justify-center gap-3"
         >
           {BOWL_SECTIONS.map(({ label, href }) => (
-            <a
-              key={href}
-              href={href}
-              className="btn-lift border border-ink/25 text-ink hover:border-sienna hover:bg-sienna hover:text-cream"
-            >
+            <a key={href} href={href} className="btn-lift bg-sienna text-cream hover:bg-ink">
               {label}
             </a>
           ))}
@@ -263,9 +294,11 @@ function Bases() {
       className="scroll-mt-16 overflow-hidden bg-paper py-16 text-ink md:py-24"
     >
       <div data-emporio-parallax className="site-container">
-        <h2 id="emporio-bases-title" className="font-display text-5xl leading-none md:text-7xl">
-          <EText k="bases.title" d="Pick a base" />
-        </h2>
+        <StepTitle
+          id="emporio-bases-title"
+          step={<EText k="bases.step" d="Step 1" />}
+          title={<EText k="bases.stepTitle" d="Pick a base" />}
+        />
         <div className="mt-8 grid gap-10 md:grid-cols-2 md:gap-8">
           {BASES.map((base) => (
             <article key={base.id} className="relative">
@@ -274,7 +307,7 @@ function Bases() {
                   <>
                     <div
                       data-scroll-corners
-                      className="relative aspect-[8/5] overflow-hidden bg-paper-deep"
+                      className="photo-frame relative aspect-[8/5] overflow-hidden bg-paper-deep"
                     >
                       <ParallaxImage src={src} alt={base.alt} speed={0.14} loading="lazy" />
                     </div>
@@ -304,7 +337,7 @@ function Balls() {
       aria-labelledby="emporio-balls-title"
       className="scroll-mt-16 bg-sienna"
     >
-      <div className="relative isolate grid overflow-hidden bg-linear-to-b from-sienna-deep via-sienna to-sienna-bright text-cream motion-safe:lg:min-h-svh">
+      <div className="relative isolate grid overflow-hidden bg-linear-to-b from-sienna-deep to-sienna text-cream motion-safe:lg:min-h-svh">
         <img
           src={FLOORS.emporio.logo}
           alt=""
@@ -316,12 +349,11 @@ function Balls() {
           className="relative z-10 site-container grid items-center pt-14 pb-12 lg:grid-cols-[1.05fr_1fr] lg:py-16"
         >
           <div className="lg:col-start-2 lg:max-w-2xl">
-            <h2
+            <StepTitle
               id="emporio-balls-title"
-              className="font-display text-[clamp(3rem,calc(8.6vw*var(--site-type-scale)),7rem)] leading-[0.93] tracking-tight uppercase"
-            >
-              <EText k="balls.title" d="Five Meatballs" />
-            </h2>
+              step={<EText k="balls.step" d="Step 2" />}
+              title={<EText k="balls.stepTitle" d="Choose your meatballs" />}
+            />
             <p className="mt-5 max-w-xl font-sans text-base leading-relaxed uppercase lg:text-lg">
               <EText
                 k="balls.body"
@@ -350,12 +382,14 @@ function Balls() {
                       const ball = BALL_TYPES[index]
                       return (
                         <li key={ball.name} className="bg-white p-1.5 text-ink shadow-lg">
-                          <img
-                            src={MEATBALL_PHOTOS[index]}
-                            alt=""
-                            loading="lazy"
-                            className="aspect-[4/5] w-full object-cover"
-                          />
+                          <div className="photo-frame photo-frame-red relative">
+                            <img
+                              src={MEATBALL_PHOTOS[index]}
+                              alt=""
+                              loading="lazy"
+                              className="aspect-[4/5] w-full object-cover"
+                            />
+                          </div>
                           <div className="px-1.5 py-2.5 font-sans">
                             <div className="text-sm leading-tight font-medium uppercase">
                               <EText k={`balls.${index}.name`} d={ball.name} />
@@ -397,9 +431,12 @@ function BallOfTheMonth() {
         <img
           src={FLOORS.emporio.logo}
           alt=""
-          className="pointer-events-none absolute -right-[8%] -bottom-[26%] -z-10 w-[min(85%,31rem)] max-w-none -rotate-12 opacity-[0.06] brightness-0 sm:w-[55%]"
+          className="ink-tint pointer-events-none absolute top-1/2 -right-[8%] -z-10 w-[min(85%,31rem)] max-w-none -translate-y-1/2 -rotate-12 opacity-[0.048] sm:w-[55%]"
         />
-        <div data-scroll-corners className="relative aspect-square overflow-hidden bg-sienna-deep">
+        <div
+          data-scroll-corners
+          className="photo-frame relative aspect-square overflow-hidden bg-sienna-deep"
+        >
           <EImage k="botm.image" d={unsplash("1529042410759-befb1204b468", 1500, 85)}>
             {(src) => (
               <ParallaxImage src={src} alt="A bowl of meatballs" speed={0.13} loading="lazy" />
@@ -417,18 +454,16 @@ function BallOfTheMonth() {
           >
             <EText k="botm.label" d="Ball of the Month" />
           </h2>
-          <h3 className="mt-6 border-t border-ink/10 pt-5 font-display text-[clamp(1.75rem,3vw,2.75rem)] leading-none text-sienna">
+          <h3 className="mt-5 font-display text-[clamp(1.75rem,3vw,2.75rem)] leading-none text-sienna">
             <EText k="botm.title" d="Dragon Ball" />
           </h3>
-          <p className="mt-3 text-xl font-semibold">
-            <EText k="botm.price" d="$14" />
-          </p>
           <p className="mt-3 max-w-md text-base leading-relaxed text-ink-soft uppercase">
             <EText
               k="botm.body"
               d="House-made meatballs fried golden and glazed with sweet chili, sesame, and scallions."
             />
           </p>
+          <OrderNowButton className="mt-6" />
         </div>
       </div>
     </section>
@@ -438,9 +473,10 @@ function BallOfTheMonth() {
 function ClosingStrip() {
   return (
     <section className="relative bg-ink text-paper">
+      {/* Same columns as Happy Hour above, so the buttons centre under its deals. */}
       <div
         data-emporio-parallax
-        className="mx-auto flex max-w-[1600px] flex-col gap-8 px-6 py-20 lg:flex-row lg:items-center lg:justify-between lg:px-12"
+        className="mx-auto grid max-w-[1600px] items-center gap-8 px-6 py-20 lg:grid-cols-[0.8fr_1.4fr] lg:gap-12 lg:px-12"
       >
         <h3 className="font-display text-5xl leading-[0.9]">
           <EText k="closing.title" d="Show up hungry." />
@@ -449,12 +485,12 @@ function ClosingStrip() {
             <EText k="closing.titleAccent" d="Leave slower." />
           </span>
         </h3>
-        <div className="btn-pair">
+        <div className="btn-pair lg:justify-self-center">
           <ELink
             k="closing.menu"
             label="See the menu"
             href={FLOORS.emporio.menuHref}
-            className="btn-lift group bg-cream text-sienna hover:bg-paper"
+            className="btn-lift group bg-paper text-sienna hover:bg-sienna hover:text-cream"
           >
             {(label) => (
               <>
@@ -467,7 +503,7 @@ function ClosingStrip() {
             k="closing.up"
             label="Climb to Mezzo"
             href="/mezzo"
-            className="btn-lift group border border-cream/60 hover:bg-cream/10"
+            className="btn-lift group border border-cream/60 hover:border-sienna hover:bg-sienna"
           >
             {(label) => (
               <>

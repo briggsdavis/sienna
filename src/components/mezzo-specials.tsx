@@ -12,6 +12,8 @@ import { api } from "../../convex/_generated/api"
 const WEEK = [1, 2, 3, 4, 5, 6, 0] as const
 /** Scroll distance per special while the section is pinned, in svh. */
 const STEP_SVH = 60
+/** Scroll-driven pinning is off: the arrow buttons (or a swipe) turn the carousel. */
+const PIN_ON_SCROLL = false
 // Curved carousel geometry, relative to the main card's width. Cards sit on
 // the outside of a turning drum, cut into thin vertical slices so each image
 // bends with the curve. The drum wraps, so the week loops.
@@ -131,7 +133,7 @@ export function MezzoSpecials() {
         ((panel.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0) +
         Number.parseFloat(style.paddingTop) +
         Number.parseFloat(style.paddingBottom)
-      isPinned = !motion.matches && content <= window.innerHeight
+      isPinned = PIN_ON_SCROLL && !motion.matches && content <= window.innerHeight
       setPinned(isPinned)
       if (isPinned) update()
       else layout(positionRef.current)
@@ -275,7 +277,7 @@ export function MezzoSpecials() {
             </p>
             <h2
               id="mezzo-specials-title"
-              className="font-display text-[clamp(2.25rem,calc(4.6vw*var(--site-type-scale)),4rem)] leading-[0.95]"
+              className="font-knockout-bold text-[clamp(2.75rem,calc(5.6vw*var(--site-type-scale)),5rem)] leading-[0.95] uppercase"
             >
               <EText k="specials.title" d="Daily specials" words={0.12} />
             </h2>

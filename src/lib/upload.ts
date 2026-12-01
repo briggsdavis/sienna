@@ -6,9 +6,13 @@ import type { Id } from "../../convex/_generated/dataModel"
 export function useUpload() {
   const generateUploadUrl = useMutation(api.files.generateUploadUrl)
   return useCallback(
-    async (file: File) => {
-      if (!file.type.startsWith("image/")) throw new Error("Choose an image file")
-      if (file.size > 8 * 1024 * 1024) throw new Error("Images must be under 8 MB")
+    async (file: File, { allowVideo = false }: { allowVideo?: boolean } = {}) => {
+      const video = file.type.startsWith("video/")
+      if (video && !allowVideo) throw new Error("Choose an image file")
+      if (!video && !file.type.startsWith("image/"))
+        throw new Error(allowVideo ? "Choose an image or video file" : "Choose an image file")
+      if (video && file.size > 100 * 1024 * 1024) throw new Error("Videos must be under 100 MB")
+      if (!video && file.size > 8 * 1024 * 1024) throw new Error("Images must be under 8 MB")
       const url = await generateUploadUrl()
       const result = await fetch(url, {
         method: "POST",
@@ -23,11 +27,11 @@ export function useUpload() {
   )
 }
 
-export function pickFile(): Promise<File | null> {
+export function pickFile(accept = "image/*"): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input")
     input.type = "file"
-    input.accept = "image/*"
+    input.accept = accept
     input.onchange = () => resolve(input.files?.[0] ?? null)
     input.click()
   })

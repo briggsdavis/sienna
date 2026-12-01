@@ -1,30 +1,23 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { EText, useEditablePageContent, useEditMode } from "@/components/editable"
 import { FadeIn } from "@/components/fade-in"
-import { SAUCES } from "@/content/emporio"
+import { MEATBALL_FLAVORS } from "@/content/emporio"
 import { useScrollCorners } from "@/hooks/use-scroll-corners"
-import type { createSauceBottle } from "@/lib/sauce-bottle"
+import type { createMeatballScene } from "@/lib/meatball-model"
 
 const HEAT_LEVELS = ["No heat", "Mild", "Medium", "Hot"]
-const SAUCE_ICONS = [
-  "ph-plant",
-  "ph-cooking-pot",
-  "ph-martini",
-  "ph-pepper",
-  "ph-lightning",
-  "ph-spiral",
-  "ph-cheese",
-  "ph-drop",
-  "ph-leaf",
-  "ph-mushroom",
-]
-const LAST_SAUCE = SAUCES.length - 1
+const LAST_MEATBALL = MEATBALL_FLAVORS.length - 1
 
 function easePointer(current: number, target: number) {
   return Math.abs(target - current) < 0.003 ? target : current + (target - current) * 0.16
 }
 
-export function EmporioSauces() {
+/*
+ * Emporio Step 3, "Choose your meatball": a 3D meatball that turns as you scroll and
+ * changes from one of the five house meatballs to the next. (This was the sauce bottle
+ * section; the sauces now have their own carousel in Step 4.)
+ */
+export function EmporioMeatballs() {
   const section = useRef<HTMLElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const display = useRef<HTMLDivElement>(null)
@@ -36,10 +29,13 @@ export function EmporioSauces() {
   const { editing } = useEditMode()
   const content = useEditablePageContent()
   const names = useMemo(
-    () => SAUCES.map((sauce, index) => content?.[`sauces.${index}.name`]?.text ?? sauce.name),
+    () =>
+      MEATBALL_FLAVORS.map(
+        (flavor, index) => content?.[`meatballs.${index}.name`]?.text ?? flavor.name,
+      ),
     [content],
   )
-  const { label } = SAUCES[active]
+  const flavor = MEATBALL_FLAVORS[active]
 
   useEffect(() => {
     const region = section.current
@@ -52,7 +48,7 @@ export function EmporioSauces() {
     let disposed = false
     let renderFrame = 0
     let activeIndex = -1
-    let model: ReturnType<typeof createSauceBottle>
+    let model: ReturnType<typeof createMeatballScene>
     let contextLost = false
     let lastPosition: number | undefined
     let lastSpinning: boolean | undefined
@@ -65,7 +61,7 @@ export function EmporioSauces() {
       renderFrame = 0
       const distance = Math.max(1, region.offsetHeight - frame.offsetHeight)
       const position =
-        LAST_SAUCE * Math.min(1, Math.max(0, -region.getBoundingClientRect().top / distance))
+        LAST_MEATBALL * Math.min(1, Math.max(0, -region.getBoundingClientRect().top / distance))
       const selected = Math.round(position)
       const spinning = !motion.matches && !editing
       const bottlePosition = spinning ? position : selected
@@ -127,13 +123,9 @@ export function EmporioSauces() {
 
     const initialize = async () => {
       try {
-        const [{ createSauceBottle }] = await Promise.all([
-          import("@/lib/sauce-bottle"),
-          document.fonts.load('82px "Octin Vintage"'),
-          document.fonts.load("700 18px Akzidenz"),
-        ])
+        const { createMeatballScene } = await import("@/lib/meatball-model")
         if (disposed) return
-        model = createSauceBottle(surface, names)
+        model = createMeatballScene(surface)
         if (!model) return
         resize()
         setModelReady(true)
@@ -194,7 +186,7 @@ export function EmporioSauces() {
     const distance = section.current.offsetHeight - stage.current.offsetHeight
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     window.scrollTo({
-      top: top + (distance * index) / LAST_SAUCE,
+      top: top + (distance * index) / LAST_MEATBALL,
       behavior: reduceMotion || editing ? "instant" : "smooth",
     })
   }
@@ -202,10 +194,10 @@ export function EmporioSauces() {
   return (
     <section
       ref={section}
-      id="sauces"
-      aria-labelledby="emporio-sauces-title"
+      id="meatballs"
+      aria-labelledby="emporio-meatballs-title"
       className="emporio-sauces scroll-mt-16 bg-cream text-ink"
-      style={{ "--sauce-steps": LAST_SAUCE } as CSSProperties}
+      style={{ "--sauce-steps": LAST_MEATBALL } as CSSProperties}
     >
       <div ref={stage} className="emporio-sauces-stage">
         <div className="site-container">
@@ -216,14 +208,16 @@ export function EmporioSauces() {
           >
             <div data-emporio-parallax>
               <FadeIn stagger>
-                <h2
-                  id="emporio-sauces-title"
-                  className="emporio-sauces-title text-center font-display tracking-tight"
-                >
-                  10 sauces
+                <h2 id="emporio-meatballs-title" className="text-center leading-none">
+                  <span className="block font-display text-[clamp(1.5rem,2.6vw,2.25rem)] tracking-wide uppercase">
+                    <EText k="meatballs.step" d="Step 3" />
+                  </span>
+                  <span className="mt-2 block font-ultra text-[clamp(2.2rem,min(6vw,10svh),5rem)] leading-[1.02] uppercase">
+                    <EText k="meatballs.stepTitle" d="Choose your meatball" />
+                  </span>
                 </h2>
                 <p className="mt-3 text-center font-body text-lg text-cream/80">
-                  All ten are made in-house.
+                  <EText k="meatballs.body" d="Five house meatballs, rolled by hand every day." />
                 </p>
               </FadeIn>
               <FadeIn stagger delay={0.15} className="emporio-sauces-layout">
@@ -234,31 +228,20 @@ export function EmporioSauces() {
                   className="emporio-sauces-display"
                 >
                   <canvas ref={canvas} className="emporio-sauces-canvas" />
+                  {/* Shown until the 3D ball is ready, or if WebGL is unavailable. */}
                   <div
-                    className="emporio-sauce-fallback"
+                    className="emporio-meatball-fallback"
                     style={
                       {
-                        "--label-paper": label.paper,
-                        "--label-ink": label.ink,
-                        "--label-accent": label.accent,
-                        "--sauce-fill": label.fill,
+                        "--meat": flavor.meat,
+                        "--glaze": flavor.glaze,
                       } as CSSProperties
                     }
-                  >
-                    <div className="emporio-sauce-fallback-cap" />
-                    <div className="emporio-sauce-fallback-body">
-                      <div className="emporio-sauce-fallback-label">
-                        <b>Emporio</b>
-                        <i className={`ph ${SAUCE_ICONS[active]}`} />
-                        <strong>{names[active]}</strong>
-                        <span>House-made sauce</span>
-                      </div>
-                    </div>
-                  </div>
+                  />
                 </div>
                 <div className="emporio-sauces-details">
                   <div className="emporio-sauces-notes">
-                    {SAUCES.map((sauce, index) => (
+                    {MEATBALL_FLAVORS.map((sauce, index) => (
                       <article
                         key={sauce.name}
                         className="emporio-sauce-note"
@@ -266,10 +249,10 @@ export function EmporioSauces() {
                         inert={index !== active}
                       >
                         <h3 className="font-display leading-none">
-                          <EText k={`sauces.${index}.name`} d={sauce.name} />
+                          <EText k={`meatballs.${index}.name`} d={sauce.name} />
                         </h3>
                         <p className="mt-3 font-body text-lg text-cream/85">
-                          <EText k={`sauces.${index}.note`} d={sauce.note} />
+                          <EText k={`meatballs.${index}.note`} d={sauce.note} />
                         </p>
                         <div className="mt-5 flex flex-wrap items-center gap-2 font-sans text-sm">
                           <span className="inline-flex gap-0.5" aria-hidden="true">
@@ -286,10 +269,10 @@ export function EmporioSauces() {
                     ))}
                   </div>
                   <nav
-                    aria-label="Choose a sauce"
+                    aria-label="Choose a meatball"
                     className="emporio-sauce-picker mt-5 flex flex-wrap gap-1.5 font-sans"
                   >
-                    {SAUCES.map((sauce, index) => (
+                    {MEATBALL_FLAVORS.map((sauce, index) => (
                       <button
                         type="button"
                         key={sauce.name}

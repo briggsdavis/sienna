@@ -77,6 +77,9 @@ export default defineSchema({
     subtitle: v.optional(v.string()),
     order: v.number(),
     ...image,
+    // An optional second photo, stacked under the first for long sections.
+    image2Id: v.optional(v.id("_storage")),
+    image2Url: v.optional(v.string()),
   }).index("by_menu_and_order", ["menu", "order"]),
 
   menuItems: defineTable({
@@ -90,6 +93,8 @@ export default defineSchema({
     note: v.optional(v.string()),
     serves: v.optional(v.string()),
     kitchen: v.optional(v.union(v.literal("emporio"), v.literal("mezzo"))),
+    // Labels hung from the top of the dish photo, e.g. "Bestseller".
+    stickers: v.optional(v.array(v.string())),
     available: v.boolean(),
     hidden: v.boolean(),
     order: v.number(),

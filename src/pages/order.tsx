@@ -18,7 +18,7 @@ export function Order() {
         </h1>
         <p className="mt-4 text-xl text-ink-soft">Taking you to our online ordering system…</p>
         <div className="mt-10 flex flex-col items-center gap-4">
-          <a href={ORDER_URL} className="btn-lift bg-sienna text-cream">
+          <a href={ORDER_URL} className="btn-lift bg-sienna text-cream hover:bg-ink">
             <i className="ph ph-bag text-lg" />
             Open ordering page
             <i className="ph ph-arrow-up-right text-sm" />

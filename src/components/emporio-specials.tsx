@@ -1,8 +1,10 @@
 import { useQuery } from "convex/react"
 import { Link } from "react-router"
+import { ExternalLink } from "@/components/external-link"
+import { useSettings } from "@/components/reserve"
 import { useScrollCorners } from "@/hooks/use-scroll-corners"
 import { FLOORS, unsplash } from "@/lib/site"
-import { formatPrice, WEEKDAYS_LONG } from "@/lib/util"
+import { formatPrice } from "@/lib/util"
 import { api } from "../../convex/_generated/api"
 
 const FALLBACK_IMAGE = unsplash("1529042410759-befb1204b468", 1200, 80)
@@ -33,6 +35,22 @@ const SAMPLE_SPECIALS = [
     days: [5],
     image: null,
   },
+  {
+    _id: "sample-jacked-mac",
+    name: "Jacked Mac Bowl",
+    desc: "House mac and cheese, meatballs and crack sauce.",
+    price: "18",
+    days: [2],
+    image: null,
+  },
+  {
+    _id: "sample-cheesy-bread",
+    name: "Cheesy Bread",
+    desc: "Provolone, parmesan and garlic butter.",
+    price: "12",
+    days: [4],
+    image: null,
+  },
 ]
 
 export function EmporioSpecials() {
@@ -40,6 +58,7 @@ export function EmporioSpecials() {
   const isSample = loaded?.length === 0
   const specials = isSample ? SAMPLE_SPECIALS : loaded
   const region = useScrollCorners<HTMLElement>(specials)
+  const settings = useSettings()
 
   return (
     <section
@@ -52,14 +71,14 @@ export function EmporioSpecials() {
         <div className="[container-type:inline-size] pt-14 lg:sticky lg:top-0 lg:flex lg:min-h-svh lg:flex-col lg:items-start lg:justify-center lg:self-start lg:py-12 lg:pl-10">
           <h2
             id="emporio-specials-title"
-            className="font-display text-[clamp(2.75rem,calc(27cqi*var(--site-type-scale)),8.5rem)] leading-[0.95] tracking-tight"
+            className="font-ultra text-[clamp(2.4rem,calc(22cqi*var(--site-type-scale)),7rem)] leading-[1.02] text-crimson"
           >
             <span className="lg:block">The</span> <span className="lg:block">Daily</span>{" "}
             <span className="lg:block">Specials</span>
           </h2>
           <Link
             to={FLOORS.emporio.menuHref}
-            className="btn-lift mt-6 border border-ink/30 text-ink hover:border-sienna hover:bg-sienna hover:text-cream"
+            className="btn-lift mt-6 bg-sienna text-cream hover:bg-ink"
           >
             View the menu <i aria-hidden="true" className="ph ph-arrow-right" />
           </Link>
@@ -79,11 +98,10 @@ export function EmporioSpecials() {
             </p>
           ) : (
             specials.map((special) => {
-              const days = special.days.map((day) => WEEKDAYS_LONG[day])
               return (
                 <article
                   key={special._id}
-                  className="grid min-h-svh content-center items-center gap-6 py-12 sm:grid-cols-[minmax(0,2fr)_minmax(0,4fr)] lg:gap-8"
+                  className="grid content-center items-center gap-6 py-6 sm:grid-cols-[minmax(0,2fr)_minmax(0,4fr)] lg:min-h-[72svh] lg:gap-8"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -99,17 +117,19 @@ export function EmporioSpecials() {
                     {special.desc && (
                       <p className="mt-2 leading-relaxed text-ink-soft">{special.desc}</p>
                     )}
-                    <p className="mt-5 flex items-baseline gap-2 font-sans text-sm uppercase">
-                      <span
-                        aria-hidden="true"
-                        className="size-1.5 shrink-0 self-center rounded-full bg-current"
-                      />
-                      {days.length === 7 ? "Every day" : days.join(", ")}
-                    </p>
+                    {settings && (
+                      <ExternalLink
+                        href={settings.orderUrl}
+                        className="btn-lift mt-5 bg-sienna text-cream hover:bg-ink"
+                      >
+                        <i aria-hidden="true" className="ph ph-bag" />
+                        Order now
+                      </ExternalLink>
+                    )}
                   </div>
                   <div
                     data-scroll-corners
-                    className="scroll-diagonal order-first aspect-[3/2] overflow-hidden bg-paper-deep sm:order-none"
+                    className="photo-frame scroll-diagonal relative order-first aspect-[3/2] overflow-hidden bg-paper-deep sm:order-none"
                   >
                     <img
                       src={special.image || FALLBACK_IMAGE}

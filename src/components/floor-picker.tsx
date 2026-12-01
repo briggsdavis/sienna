@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { Link } from "react-router"
 import { SPACES } from "@/content/events"
+import { useScrollCorners } from "@/hooks/use-scroll-corners"
 import { BUILDING_DRAWING, FLOOR_SHAPES, VIEW_H, VIEW_W, WASH_EDGE } from "@/lib/building-floors"
 
 type FloorId = (typeof FLOOR_SHAPES)[number]["id"]
@@ -19,6 +20,9 @@ export function FloorPicker() {
   const wash = useRef<SVGPathElement>(null)
   const space = SPACES.find((s) => s.id === selected) ?? SPACES[0]
   const floor = FLOOR_SHAPES.find((f) => f.id === selected) ?? FLOOR_SHAPES[0]
+  // The venue photo rounds and straightens with the scroll, like the other photos.
+  const selection = useMemo(() => [selected], [selected])
+  const details = useScrollCorners<HTMLDivElement>(selection)
 
   // Raise the red wash through the newly selected floor.
   useEffect(() => {
@@ -128,13 +132,19 @@ export function FloorPicker() {
             })}
           </svg>
         </div>
-        <figcaption className="mt-4 flex items-center justify-center gap-2 font-serif text-2xs tracking-[0.3em] text-ink-soft uppercase">
-          <i className="ph ph-hand-pointing text-base" aria-hidden="true" />
+        <figcaption className="mt-5 flex items-center justify-center gap-3 font-serif text-[1.25rem] tracking-[0.2em] text-ink uppercase">
+          <i className="ph ph-hand-pointing text-3xl" aria-hidden="true" />
           Click a floor to see its details
         </figcaption>
       </figure>
 
-      <div key={space.id} className="floor-picker-details" aria-live="polite">
+      {/* Each floor's details use that restaurant's own type (see .type-* in index.css). */}
+      <div
+        key={space.id}
+        ref={details}
+        className={`floor-picker-details type-${space.id}`}
+        aria-live="polite"
+      >
         <div className="flex items-start justify-between gap-6">
           <div>
             <div className="font-serif text-2xs tracking-[0.3em] text-sienna uppercase">
@@ -148,7 +158,7 @@ export function FloorPicker() {
             src={space.logo}
             alt=""
             aria-hidden="true"
-            className="h-20 w-auto shrink-0 object-contain brightness-0 lg:h-24"
+            className="ink-tint h-20 w-auto shrink-0 object-contain lg:h-24"
           />
         </div>
 
@@ -161,7 +171,11 @@ export function FloorPicker() {
           <span className="ml-auto font-body text-sm text-ink-soft">{space.vibe}</span>
         </div>
 
-        <div className="relative mt-6 aspect-[16/9] overflow-hidden">
+        <div
+          data-scroll-corners
+          data-scroll-corners-max="48"
+          className="photo-frame relative mt-6 aspect-[16/9] overflow-hidden"
+        >
           <img
             src={space.image}
             alt={`${space.name} private event space`}
@@ -188,10 +202,7 @@ export function FloorPicker() {
           <div className="mt-1.5 font-body text-sm text-ink">{space.perfect.join(" • ")}</div>
         </div>
 
-        <Link
-          to={space.href}
-          className="btn-lift group mt-8 bg-sienna text-cream hover:bg-sienna-bright"
-        >
+        <Link to={space.href} className="btn-lift group mt-8 bg-sienna text-cream hover:bg-ink">
           View {space.name}
           <i className="ph ph-arrow-right text-xs transition-transform group-hover:translate-x-0.5" />
         </Link>

@@ -22,6 +22,24 @@ export function HeroImage({
   )
 }
 
+/** Same parallax frame as HeroImage, for an admin-uploaded hero video. */
+export function HeroVideo({ src, className = "" }: { src: string; className?: string }) {
+  const ref = useParallax()
+  return (
+    <div ref={ref} className="parallax-hero-wrap">
+      <video
+        src={src}
+        autoPlay
+        muted
+        loop
+        playsInline
+        aria-hidden="true"
+        className={`h-full w-full object-cover ${className}`}
+      />
+    </div>
+  )
+}
+
 export function PageHero({
   image,
   overlay,
@@ -77,12 +95,8 @@ export function RestaurantHero({
           alt=""
           className="rise mb-[clamp(1.5rem,5svh,3.6rem)] h-[min(49svh,69vw,32rem)] w-auto max-w-[76vw] object-contain brightness-0 invert"
         />
-        <h1
-          className="rise font-display text-[clamp(2.4rem,calc(5.4vw*var(--site-type-scale)),5.4rem)] leading-none tracking-[0.02em] uppercase"
-          style={{ animationDelay: "0.25s" }}
-        >
-          {floor.name}
-        </h1>
+        {/* The logo carries the name on screen; the heading stays for search and screen readers. */}
+        <h1 className="sr-only">{floor.name}</h1>
         <div
           className="rise mt-[clamp(1rem,3.5svh,2.5rem)] flex flex-wrap items-center justify-center gap-3"
           style={{ animationDelay: "0.45s" }}
@@ -132,18 +146,21 @@ export function HeroIntro({
   blurb,
   words = false,
   center = false,
+  size = "text-[clamp(2.5rem,calc(7vw*var(--site-type-scale)),6rem)]",
 }: {
   title: ReactNode
   blurb?: ReactNode
   /** Reveal a plain-text title word by word instead of rising as one block. */
   words?: boolean
   center?: boolean
+  /** Title size classes. */
+  size?: string
 }) {
   const wordTitle = words && typeof title === "string"
   return (
     <>
       <h1
-        className={`${wordTitle ? "" : "rise"} text-hero-shadow font-display text-[clamp(2.5rem,calc(7vw*var(--site-type-scale)),6rem)] leading-[0.88] tracking-tight text-cream ${center ? "text-center" : ""}`}
+        className={`${wordTitle ? "" : "rise"} text-hero-shadow font-display ${size} leading-[0.88] tracking-tight text-cream ${center ? "text-center" : ""}`}
         style={wordTitle ? undefined : { animationDelay: "0.25s" }}
       >
         {words && typeof title === "string" ? (

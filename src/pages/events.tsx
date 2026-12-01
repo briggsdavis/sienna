@@ -17,6 +17,7 @@ import { ParallaxImage } from "@/components/parallax-image"
 import { ReserveLink } from "@/components/reserve"
 import { Seo } from "@/components/seo"
 import { CONTACTS, EVENT_TYPE_OPTIONS, FLOOR_OPTIONS } from "@/content/events"
+import { useScrollCorners } from "@/hooks/use-scroll-corners"
 import { PAGE_SEO } from "@/lib/pages"
 import { unsplash } from "@/lib/site"
 import { addDays, errorMessage, todayKey } from "@/lib/util"
@@ -52,7 +53,7 @@ function Hero() {
         className="rise mt-8 flex flex-wrap items-center justify-center gap-3"
         style={{ animationDelay: "0.62s" }}
       >
-        <a href="#inquire" className="btn-lift group bg-sienna text-cream hover:bg-sienna-bright">
+        <a href="#inquire" className="btn-lift group bg-sienna text-cream hover:bg-ink">
           <i className="ph ph-envelope text-sm" />
           Private event inquiry
           <i className="ph ph-arrow-down text-xs transition-transform group-hover:translate-y-0.5" />
@@ -73,19 +74,24 @@ function Calendar() {
 }
 
 function Venues() {
+  const corners = useScrollCorners<HTMLElement>(undefined)
   return (
-    <section className="relative bg-paper py-28">
+    <section ref={corners} className="relative bg-paper py-28">
       <div className="mx-auto max-w-[1600px] px-6 lg:px-12">
         <FadeIn>
-          <div className="mb-14 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div className="mb-14 flex flex-col gap-6 2xl:flex-row 2xl:items-end 2xl:justify-between">
             <div>
-              <h2 className="font-display text-[clamp(3rem,calc(7vw*var(--site-type-scale)),6rem)] leading-[0.9] text-ink">
-                Three rooms
-                <br />
-                <span className="text-sienna">for private hire.</span>
+              <h2 className="font-display text-[clamp(2.2rem,calc(6vw*var(--site-type-scale)),5.5rem)] leading-[0.9] text-ink uppercase lg:whitespace-nowrap">
+                Three rooms{" "}
+                <span className="text-sienna">
+                  for{" "}
+                  <span className="font-script text-[1.15em] leading-none font-semibold">
+                    private hire.
+                  </span>
+                </span>
               </h2>
             </div>
-            <p className="font-body text-lg leading-relaxed text-ink-soft md:text-right">
+            <p className="max-w-xl font-body text-lg leading-relaxed text-ink-soft 2xl:text-right">
               Each floor stands alone or stacks with the others, the whole building seats nearly
               four hundred.
             </p>
@@ -97,9 +103,9 @@ function Venues() {
         </FadeIn>
 
         <FadeIn delay={0.1}>
-          <div className="mt-14 grid gap-px bg-ink/10 sm:grid-cols-[1fr_auto]">
-            {/* No left padding, so the text lines up with the site margin. */}
-            <div className="bg-paper py-8 pr-8">
+          {/* Same two columns as the floor picker, so the photo matches the venue photo's width. */}
+          <div className="mt-14 grid items-center gap-10 border-t border-ink/10 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
+            <div>
               <h3 className="font-display text-3xl leading-tight text-ink">
                 Tell us the date, the headcount,
                 <br />
@@ -110,10 +116,7 @@ function Venues() {
                 menu, and a price range. No commitment required.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <a
-                  href="#inquire"
-                  className="btn-lift group bg-sienna text-cream hover:bg-sienna-bright"
-                >
+                <a href="#inquire" className="btn-lift group bg-sienna text-cream hover:bg-ink">
                   <i className="ph ph-envelope text-sm" />
                   Send an inquiry
                   <i className="ph ph-arrow-down text-xs transition-transform group-hover:translate-y-0.5" />
@@ -121,8 +124,9 @@ function Venues() {
               </div>
             </div>
             <div
-              className="relative hidden overflow-hidden sm:block"
-              style={{ minWidth: "min(546px, 50vw)", minHeight: "312px" }}
+              data-scroll-corners
+              data-scroll-corners-max="48"
+              className="photo-frame relative aspect-[16/9] overflow-hidden"
             >
               <ParallaxImage
                 src={unsplash("1519671482749-fd09be7ccebf", 1200, 80)}
@@ -321,7 +325,7 @@ function Inquiry() {
               <button
                 type="submit"
                 disabled={status === "sending"}
-                className="btn-lift mt-2 w-fit bg-cream text-sienna hover:bg-paper disabled:opacity-70"
+                className="btn-lift mt-2 w-fit bg-paper text-sienna hover:bg-ink hover:text-cream disabled:opacity-70"
               >
                 <i className="ph ph-paper-plane-tilt text-lg" />
                 {status === "sending" ? "Sending..." : "Send the inquiry"}
@@ -385,20 +389,20 @@ function Inquiry() {
 function ClosingStrip() {
   return (
     <section className="relative bg-sienna-deep text-cream">
-      <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-6 py-20 lg:flex-row lg:items-center lg:justify-between lg:px-12">
-        <div>
-          <h3 className="font-display text-5xl leading-[0.9]">
-            Two kitchens.
-            <br />
-            <span>Delivered to you.</span>
-          </h3>
-        </div>
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-6 py-10 lg:flex-row lg:items-center lg:justify-between lg:px-12">
+        <h3 className="font-display text-5xl leading-[0.9]">Two kitchens. Delivered to you.</h3>
         <div className="btn-pair">
-          <Link to="/catering" className="btn-lift bg-cream text-sienna hover:bg-paper">
+          <Link
+            to="/catering"
+            className="btn-lift bg-paper text-sienna hover:bg-ink hover:text-cream"
+          >
             <i className="ph ph-bag text-lg" />
             Catering menu
           </Link>
-          <Link to="/" className="btn-lift border border-cream/40 text-cream hover:bg-cream/10">
+          <Link
+            to="/"
+            className="btn-lift border border-cream/40 text-cream hover:border-ink hover:bg-ink"
+          >
             All of Sienna
             <i className="ph ph-arrow-up-right text-lg" />
           </Link>

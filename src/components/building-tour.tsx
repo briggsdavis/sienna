@@ -1,8 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react"
 import { Link } from "react-router"
 import { EText } from "@/components/editable"
+import { Wordmark } from "@/components/wordmark"
 import { HOME_FLOORS } from "@/content/home"
 import { FLOOR_SHAPES, VIEW_H, VIEW_W, WASH_EDGE } from "@/lib/building-floors"
+
+/** Each restaurant's own type, as on its page (see .type-* in index.css). */
+const FLOOR_TYPE: Record<string, string> = {
+  emporio: "type-emporio",
+  mezzo: "type-mezzo",
+  tetto: "type-tetto",
+}
 
 /*
  * Home page "Three floors" intro: a line drawing of
@@ -26,6 +34,9 @@ const FADE = 0.1
 /** Scroll distance while pinned, in svh, on top of one screen. */
 const TRAVEL_SVH = 330
 
+/** Where a click on a floor scrolls to: just after that floor has filled. */
+const SETTLED = STARTS.map((start) => start + FILL + 0.02)
+
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
 const ease = (t: number) => t * t * (3 - 2 * t)
 
@@ -37,6 +48,20 @@ export function BuildingTour() {
   const emblemRefs = useRef<(SVGGElement | null)[]>([])
   const [stage, setStage] = useState(0)
   const [pinned, setPinned] = useState(true)
+  const panelRefs = useRef<(HTMLDivElement | null)[]>([])
+
+  /** Clicking a floor of the drawing scrolls quickly to the point where it has filled. */
+  const goToFloor = (i: number) => {
+    const section = sectionRef.current
+    if (!section) return
+    if (!pinned) {
+      panelRefs.current[i + 1]?.scrollIntoView({ behavior: "smooth", block: "center" })
+      return
+    }
+    const travel = section.offsetHeight - window.innerHeight
+    const top = section.getBoundingClientRect().top + window.scrollY + SETTLED[i] * travel
+    window.scrollTo({ top, behavior: "smooth" })
+  }
 
   useEffect(() => {
     const section = sectionRef.current
@@ -193,22 +218,53 @@ export function BuildingTour() {
                   </g>
                 ))}
               </svg>
+              {/* Click targets: each floor of the drawing jumps to its restaurant. */}
+              <svg
+                viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+                className="absolute inset-0 h-full w-full"
+                role="group"
+                aria-label="Choose a floor"
+              >
+                {FLOOR_SHAPES.map((floor, i) => (
+                  <path
+                    key={floor.id}
+                    d={floor.d}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Show ${HOME_FLOORS[i].name}`}
+                    className="building-floor-target"
+                    onClick={() => goToFloor(i)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault()
+                        goToFloor(i)
+                      }
+                    }}
+                  />
+                ))}
+              </svg>
             </div>
-            <img
-              src="/images/brand/sienna-mercato-logo.png"
-              alt="Sienna Mercato"
-              className="mx-auto mt-2 h-7 w-auto opacity-80 brightness-0 md:mt-8 md:h-12"
-            />
+            <Wordmark className="mx-auto mt-2 h-7 text-ink opacity-80 md:mt-8 md:h-12" />
           </figure>
 
           <div className="grid">
-            <TourPanel active={!pinned || stage === 0} stacked={!pinned}>
+            <TourPanel
+              active={!pinned || stage === 0}
+              stacked={!pinned}
+              ref={(el) => {
+                panelRefs.current[0] = el
+              }}
+            >
               <p className="font-display text-[clamp(1.9rem,calc(4.2vw*var(--site-type-scale)),3.75rem)] leading-[1.05] text-ink">
-                <EText k="building.intro.line1" d="Three floors." />{" "}
-                <span className="text-sienna">
+                <span className="uppercase">
+                  <EText k="building.intro.line1" d="Three floors." />
+                </span>{" "}
+                <span className="font-script text-[1.22em] leading-none font-semibold text-sienna uppercase">
                   <EText k="building.intro.line2" d="Three rooms." />
                 </span>{" "}
-                <EText k="building.intro.line3" d="One Italian house on Penn Avenue." />
+                <span className="uppercase">
+                  <EText k="building.intro.line3" d="One Italian house on Penn Avenue." />
+                </span>
               </p>
               <p className="mt-5 max-w-xl font-body text-base leading-relaxed text-ink-soft md:mt-8 md:text-lg">
                 <EText
@@ -219,12 +275,20 @@ export function BuildingTour() {
             </TourPanel>
 
             {HOME_FLOORS.map((floor, i) => (
-              <TourPanel key={floor.id} active={!pinned || stage === i + 1} stacked={!pinned}>
+              <TourPanel
+                key={floor.id}
+                active={!pinned || stage === i + 1}
+                stacked={!pinned}
+                className={FLOOR_TYPE[floor.id]}
+                ref={(el) => {
+                  panelRefs.current[i + 1] = el
+                }}
+              >
                 <div className="flex items-center gap-3 md:block">
                   <img
                     src={floor.logo}
                     alt=""
-                    className="h-10 w-auto object-contain object-left opacity-70 brightness-0 md:h-16"
+                    className="ink-tint h-10 w-auto object-contain object-left opacity-70 md:h-16"
                   />
                   <h2 className="font-display text-[clamp(2.2rem,calc(5.5vw*var(--site-type-scale)),5rem)] leading-[0.9] text-ink md:mt-5">
                     {floor.name}
@@ -258,10 +322,7 @@ export function BuildingTour() {
                   >
                     Discover the restaurant
                   </Link>
-                  <Link
-                    to={floor.menuHref}
-                    className="btn-lift bg-sienna text-cream hover:bg-sienna-deep"
-                  >
+                  <Link to={floor.menuHref} className="btn-lift bg-sienna text-cream hover:bg-ink">
                     View the menu
                   </Link>
                 </div>
@@ -278,18 +339,23 @@ export function BuildingTour() {
 function TourPanel({
   active,
   stacked,
+  className = "",
+  ref,
   children,
 }: {
   active: boolean
   /** Unpinned fallback: panels sit one under another instead of cross-fading. */
   stacked: boolean
+  className?: string
+  ref?: Ref<HTMLDivElement>
   children: ReactNode
 }) {
   return (
     <div
+      ref={ref}
       aria-hidden={!active}
       inert={!active}
-      className={stacked ? "py-8" : "tour-panel col-start-1 row-start-1 self-center"}
+      className={`${stacked ? "py-8" : "tour-panel col-start-1 row-start-1 self-center"} ${className}`}
       data-active={active || undefined}
     >
       {children}

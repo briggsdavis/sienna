@@ -52,11 +52,11 @@ export function AnnouncementBar() {
       role="region"
       aria-label="Announcement"
     >
-      <div className="mx-auto flex max-w-[1600px] items-center justify-center gap-3 px-10 py-2.5 text-center font-body text-sm">
+      {/* Knockout's capitals sit 0.035em above the centre of its line box; the
+          uneven padding lowers them so the line reads as vertically centred. */}
+      <div className="mx-auto flex max-w-[1600px] items-center justify-center gap-4 px-10 pt-[calc(0.55rem+0.035em)] pb-[calc(0.55rem-0.035em)] text-center font-knockout text-[1.05rem] leading-none tracking-[0.06em] uppercase">
         <span>{current.message}</span>
-        {cta && (
-          <span className="font-serif text-xs font-bold tracking-[0.2em] uppercase">{cta}</span>
-        )}
+        {cta && <span className="tracking-[0.12em]">{cta}</span>}
         {current.dismissible && (
           <button
             type="button"

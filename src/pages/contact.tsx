@@ -17,18 +17,22 @@ export function Contact() {
   return (
     <div className="relative mx-auto max-w-[1300px] px-6 pt-36 pb-12 md:pb-16 lg:px-12">
       <Seo path="/contact" {...PAGE_SEO["/contact"]} jsonLd={JSON_LD} />
-      <div className="mb-10 flex flex-col gap-6 border-b border-ink/10 pb-8 sm:flex-row sm:items-end sm:justify-between">
-        <h1 className="font-display text-[clamp(3rem,calc(8vw*var(--site-type-scale)),5rem)] leading-none text-ink">
+      {/* Same columns as the content below, so the logos centre over the form. */}
+      <div className="mb-10 grid items-end gap-6 border-b border-ink/10 pb-8 lg:grid-cols-[1fr_1.25fr] lg:gap-20">
+        <h1 className="font-display text-[clamp(3rem,calc(8vw*var(--site-type-scale)),5rem)] leading-none text-ink uppercase">
           Contact
         </h1>
-        <ul aria-label="Our restaurants" className="flex items-center gap-6 sm:gap-8">
+        <ul
+          aria-label="Our restaurants"
+          className="flex items-center gap-6 sm:gap-8 lg:justify-center"
+        >
           {Object.values(FLOORS).map((floor) => (
             <li key={floor.id}>
               <Link to={floor.href} className="block transition-opacity hover:opacity-70">
                 <img
                   src={floor.logo}
                   alt={floor.name}
-                  className="h-14 w-auto object-contain brightness-0 sm:h-16"
+                  className="ink-tint h-14 w-auto object-contain sm:h-16"
                 />
               </Link>
             </li>
@@ -143,7 +147,7 @@ function ContactForm() {
           <button
             type="submit"
             disabled={status === "sending"}
-            className="btn-lift w-fit bg-cream text-sienna hover:bg-paper disabled:opacity-60"
+            className="btn-lift w-fit bg-paper text-sienna hover:bg-ink hover:text-cream disabled:opacity-60"
           >
             <i className="ph ph-paper-plane-tilt text-base" />
             {status === "sending" ? "Sending..." : "Send message"}

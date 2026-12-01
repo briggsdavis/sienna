@@ -18,8 +18,8 @@ import cv2
 import numpy as np
 
 S = 2  # the render is 2x the drawing coordinates
-BANDS = {"tetto": (0, 300), "mezzo": (436, 700), "emporio": (700, 1110)}
-CUTS = [300, 436, 700]
+BANDS = {"tetto": (0, 300), "mezzo": (300, 700), "emporio": (700, 1110)}
+CUTS = [300, 700]
 
 
 def disc(r):

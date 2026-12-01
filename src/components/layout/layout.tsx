@@ -45,6 +45,17 @@ export function Layout() {
     <EditModeProvider>
       <CartProvider>
         <div id="top" className="relative bg-paper text-ink">
+          {/* Recolours artwork to the ink brown; used by the .ink-tint class. */}
+          <svg aria-hidden="true" className="absolute size-0">
+            <filter id="ink-tint" colorInterpolationFilters="sRGB">
+              <feColorMatrix values="0 0 0 0 0.102  0 0 0 0 0.071  0 0 0 0 0.043  0 0 0 1 0" />
+            </filter>
+            {/* Roughens a thin line like Emporio's worn, letterpress display type. */}
+            <filter id="rough-edge" x="-5%" y="-5%" width="110%" height="110%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.25" numOctaves="3" seed="7" />
+              <feDisplacementMap in="SourceGraphic" scale="3" />
+            </filter>
+          </svg>
           <ScrollManager />
           <Tracker />
           <ScrollProgress />

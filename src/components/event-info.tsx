@@ -40,7 +40,7 @@ export function EventDateTime({
 }
 
 export function EventButton({ href, label }: { href: string; label: string }) {
-  const className = "btn-lift mt-5 bg-sienna-bright text-cream hover:bg-cream hover:text-sienna"
+  const className = "btn-lift mt-5 bg-sienna text-cream hover:bg-ink"
   if (isInternal(href)) {
     return (
       <Link to={href} className={className}>

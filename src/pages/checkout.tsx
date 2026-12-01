@@ -170,10 +170,7 @@ export function CateringCheckout() {
             order yet. Our team will reach out within one business day to confirm details and final
             pricing.
           </p>
-          <Link
-            to="/catering"
-            className="btn-lift mt-10 bg-sienna text-cream hover:bg-sienna-bright"
-          >
+          <Link to="/catering" className="btn-lift mt-10 bg-sienna text-cream hover:bg-ink">
             Back to catering
           </Link>
         </div>
@@ -394,7 +391,7 @@ export function CateringCheckout() {
                 <button
                   type="submit"
                   disabled={sending || cart.lines.length === 0}
-                  className="btn-lift w-full bg-sienna text-cream hover:bg-sienna-bright disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn-lift w-full bg-sienna text-cream hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {sending ? "Sending..." : "Send catering request"}
                   {!sending && <i className="ph ph-paper-plane-tilt text-sm" />}

@@ -1,15 +1,18 @@
 import { useEffect, useRef } from "react"
 import { DailySpecials } from "@/components/daily-specials"
+import { DrinkDrawing } from "@/components/drink-drawings"
 import { EImage, ELink, EText, PageContent } from "@/components/editable"
 import { FadeIn } from "@/components/fade-in"
 import { FloorIntro } from "@/components/floor-intro"
 import { HappyHour } from "@/components/happy-hour"
 import { RestaurantHero } from "@/components/hero"
+import { MasonryStrip } from "@/components/masonry-strip"
 import { PageShortcuts } from "@/components/page-shortcuts"
 import { ParallaxImage } from "@/components/parallax-image"
 import { ReservationPanel } from "@/components/reserve"
 import { Seo, restaurantJsonLd } from "@/components/seo"
-import { RooftopDrinks, TettoDrinkModel } from "@/components/tetto-drinks"
+import { RooftopDrinks } from "@/components/tetto-drinks"
+import { WordBar } from "@/components/word-bar"
 import { FEATURED_DRAFT, HAPPY_HOUR_DEALS, HOURS, STATS } from "@/content/tetto"
 import { useScrollCorners } from "@/hooks/use-scroll-corners"
 import { PAGE_SEO } from "@/lib/pages"
@@ -21,7 +24,30 @@ const SHORTCUTS = [
   { label: "Happy Hour", icon: "ph-clock", href: "#happy-hour" },
 ]
 
-const BEER_MODEL = ["beer"] as const
+/** The word bar under the intro: two lines that slide opposite ways. */
+const WORD_LINES = [
+  ["Rooftop", "Cold Drafts", "Open Sky", "Pizza by the Pie", "Golden Hour"],
+  ["Penn Avenue", "Skyline", "Thirty Taps", "No Reservations", "Sunset"],
+] as const
+
+/** Placeholder photos for the masonry strip; each can be replaced on the page. */
+const MASONRY_PHOTOS = [
+  { src: unsplash("1414235077428-338989a2e8c0", 900, 75), alt: "A rooftop terrace at dusk" },
+  { src: "/images/tetto/intro.webp", alt: "The Il Tetto glass roof on a busy evening" },
+  { src: unsplash("1747003389183-86aaf6c9189b", 900, 75), alt: "A cold draft beer" },
+  {
+    src: unsplash("1563138216-f4d79398013c", 900, 75),
+    alt: "Friends on a rooftop under string lights",
+  },
+  { src: unsplash("1565299624946-b28f40a0ae38", 900, 75), alt: "A whole pepperoni pie" },
+  { src: unsplash("1619697940685-5c224f34dfbd", 900, 75), alt: "The Pittsburgh skyline" },
+  { src: unsplash("1570560258879-af7f8e1447ac", 900, 75), alt: "Drinks on the bar" },
+  { src: "/images/mezzo/wine-rack.webp", alt: "Bottles on the wine rack" },
+  { src: unsplash("1555396273-367ea4eb4db5", 900, 75), alt: "A busy restaurant terrace" },
+  { src: "/images/mezzo/pizza-slice.webp", alt: "A slice of pizza" },
+  { src: unsplash("1519671482749-fd09be7ccebf", 900, 75), alt: "A table set for a party" },
+  { src: "/images/mezzo/chianti-and-pasta.webp", alt: "Wine and pasta" },
+] as const
 
 const JSON_LD = restaurantJsonLd({
   name: "Il Tetto Rooftop at Sienna Mercato",
@@ -46,6 +72,7 @@ export function Tetto() {
           <FloorIntro
             tone="sienna"
             scrollCorners
+            statementSize="text-[clamp(2.8rem,5.05vw,4.55rem)]"
             image={
               <EImage k="intro.image" d="/images/tetto/intro.webp">
                 {(src) => (
@@ -68,13 +95,16 @@ export function Tetto() {
             stats={STATS}
           />
         </div>
+        <WordBar lines={WORD_LINES} />
         <RooftopDrinks />
+        <MasonryStrip photos={MASONRY_PHOTOS} contentKey="masonry" label="Il Tetto in photos" />
         <div id="specials" className="scroll-mt-16 bg-paper">
           <DailySpecials restaurant="tetto" id="rooftop-daily-specials" hideWhenEmpty />
         </div>
         <BeerOfTheMonth />
         <HappyHour
-          tone="paper"
+          eyebrow={<EText k="happy.schedule" d="Tuesday to Friday, 4:30 to 6:30" />}
+          large
           title={<EText k="happy.title" d="Sunset hour." />}
           titleSize="text-[clamp(2.2rem,calc(5.5vw*var(--site-type-scale)),5rem)]"
           body={
@@ -83,7 +113,6 @@ export function Tetto() {
               d="Tuesday through Friday, 4:30 to 6:30, golden hour, half-price everything that matters. Best seats on the roof go fast."
             />
           }
-          schedule={<EText k="happy.schedule" d="Tue to Fri, 4:30 to 6:30 PM" />}
           deals={HAPPY_HOUR_DEALS}
           dealsDelay={0.12}
         />
@@ -105,19 +134,7 @@ function Hero() {
             alt: "Groups of friends at tables on a rooftop terrace under string lights at dusk",
           }}
         >
-          <ELink
-            k="hero.menuLink"
-            label="Food & drafts"
-            href={FLOORS.tetto.menuHref}
-            className="btn-lift bg-paper text-ink hover:bg-cream"
-          >
-            {(label) => (
-              <>
-                <i className="ph ph-beer-stein text-sm" />
-                {label}
-              </>
-            )}
-          </ELink>
+          {null}
         </RestaurantHero>
       )}
     </EImage>
@@ -173,19 +190,14 @@ function BeerOfTheMonth() {
         ref={card}
         data-scroll-corners
         data-scroll-corners-max="48"
-        className="botm-card relative isolate grid w-full max-w-[55rem] items-center gap-5 overflow-hidden bg-sienna p-6 sm:grid-cols-2 sm:p-9 lg:gap-7 lg:p-12"
+        className="botm-card relative isolate grid w-full max-w-[55rem] items-center gap-5 overflow-hidden bg-crimson p-6 sm:grid-cols-2 sm:p-9 lg:gap-7 lg:p-12"
       >
         <img
           src={FLOORS.tetto.logo}
           alt=""
           className="pointer-events-none absolute -right-[8%] -bottom-[26%] -z-10 w-[min(85%,31rem)] max-w-none -rotate-12 opacity-[0.1] brightness-0 invert sm:w-[55%]"
         />
-        <TettoDrinkModel
-          shapes={BEER_MODEL}
-          pointerArea={card}
-          icon="ph-beer-stein"
-          className="tetto-month-beer aspect-square"
-        />
+        <DrinkDrawing shape="stein" className="mx-auto aspect-[4/5] w-full max-w-xs text-cream" />
         <div className="font-sans">
           <p className="mb-3 text-sm font-semibold tracking-wider uppercase">
             <EText k="botm.kicker" d="Beer of the Month" />
@@ -280,7 +292,7 @@ function ClosingStrip() {
               k="closing.down"
               label="Down to Mezzo"
               href="/mezzo"
-              className="btn-lift group border border-ink/30 text-ink hover:bg-ink/5"
+              className="btn-lift group border border-ink/30 text-ink hover:border-ink hover:bg-ink hover:text-cream"
             >
               {(label) => (
                 <>
@@ -293,7 +305,7 @@ function ClosingStrip() {
               k="closing.home"
               label="All of Sienna"
               href="/"
-              className="btn-lift group bg-sienna text-cream hover:bg-sienna-deep"
+              className="btn-lift group bg-sienna text-cream hover:bg-ink"
             >
               {(label) => (
                 <>

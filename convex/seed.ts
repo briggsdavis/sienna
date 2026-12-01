@@ -160,6 +160,35 @@ async function seedMarketing(ctx: MutationCtx) {
   }
 }
 
+/**
+ * Fills in descriptions for catering dishes that have none, from the seed menu
+ * (matched by name). Dishes you've written a description for are left alone.
+ * Run once with: npx convex run seed:fillCateringDescriptions
+ */
+export const fillCateringDescriptions = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const seeds = new Map(
+      MENUS.catering.flatMap((section) => section.items).map((item) => [item.name, item.desc]),
+    )
+    const items = await ctx.db
+      .query("menuItems")
+      .withIndex("by_menu", (q) => q.eq("menu", "catering"))
+      .take(500)
+    let filled = 0
+    const missing: string[] = []
+    for (const item of items) {
+      if (item.desc?.trim()) continue
+      const desc = seeds.get(item.name)
+      if (desc) {
+        await ctx.db.patch("menuItems", item._id, { desc })
+        filled++
+      } else missing.push(item.name)
+    }
+    return { filled, missing }
+  },
+})
+
 export const run = internalMutation({
   args: {},
   handler: async (ctx) => {

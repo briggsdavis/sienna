@@ -69,6 +69,26 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Ultra";
+  src: url("/fonts/ultra.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Estampa Script";
+  src: url("/fonts/EstampaScript-Light.ttf") format("truetype");
+  font-weight: 100 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Estampa Script";
+  src: url("/fonts/EstampaScript-SemiBold.ttf") format("truetype");
+  font-weight: 500 900;
+  font-display: swap;
+}
+
 @theme {
   --color-paper: #f3ead8;
   --color-paper-deep: #ead9bc;
@@ -78,6 +98,16 @@
   --color-sienna-deep: #601414;
   --color-sienna-bright: #ea5a50;
   --color-cream: #faf4e6;
+  /* Nothing on the site is pure black: "black" is the dark brown ink. */
+  --color-black: #1a120b;
+
+  --shadow-2xs: 0 1px rgb(26 18 11 / 0.05);
+  --shadow-xs: 0 1px 2px 0 rgb(26 18 11 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(26 18 11 / 0.1), 0 1px 2px -1px rgb(26 18 11 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(26 18 11 / 0.1), 0 2px 4px -2px rgb(26 18 11 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(26 18 11 / 0.1), 0 4px 6px -4px rgb(26 18 11 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(26 18 11 / 0.1), 0 8px 10px -6px rgb(26 18 11 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(26 18 11 / 0.25);
 
   --text-2xs: 0.625rem;
   --text-2xs--line-height: 1rem;
@@ -87,6 +117,23 @@
   --font-body: "Akzidenz", sans-serif;
   --font-sans: "Akzidenz", sans-serif;
   --font-mono: "Akzidenz", sans-serif;
+  --font-script: "Estampa Script", cursive;
+  --font-ultra: "Ultra", "Akzidenz", serif;
+  /* A deep crimson: Emporio's Ultra titles, Il Tetto's Beer of the Month and drink drawings. */
+  --color-crimson: #a01012;
+  --font-knockout: "Knockout 48", "Akzidenz", sans-serif;
+  --font-knockout-bold: "Knockout 71", "Knockout 48", "Akzidenz", sans-serif;
+}
+
+/* The Sienna Mercato wordmark (Wordmark component): a mask filled with the text colour. */
+.wordmark {
+  -webkit-mask: url("/images/brand/sienna-mercato-wordmark.svg") center / contain no-repeat;
+  mask: url("/images/brand/sienna-mercato-wordmark.svg") center / contain no-repeat;
+}
+
+/* Turns a black or coloured image into the ink brown (see the #ink-tint filter in Layout). */
+.ink-tint {
+  filter: url(#ink-tint);
 }
 
 .type-emporio {
@@ -94,11 +141,11 @@
 }
 
 .type-tetto {
-  --font-display: "Knockout 48", "Akzidenz", sans-serif;
+  --font-display: "Knockout 52", "Knockout 48", "Akzidenz", sans-serif;
 
-  /* Il Tetto headings are always Knockout, in capitals. */
+  /* Il Tetto headings are always Knockout 52, in capitals. */
   :is(h1, h2, h3, h4) {
-    font-family: "Knockout 48", "Akzidenz", sans-serif;
+    font-family: "Knockout 52", "Knockout 48", "Akzidenz", sans-serif;
     font-weight: normal;
     text-transform: uppercase;
   }
@@ -272,97 +319,24 @@
   visibility: visible;
 }
 
-.emporio-sauces-display[data-model-ready="true"] .emporio-sauce-fallback {
-  visibility: hidden;
-}
-
-.emporio-sauce-fallback {
+.emporio-sauces-display[data-model-ready="true"] /* Step 3 meatball, before the 3D ball loads: a lit, lumpy-looking ball in CSS. */
+.emporio-meatball-fallback {
   position: absolute;
-  top: 9%;
-  bottom: 9%;
+  top: 50%;
   left: 50%;
-  display: flex;
-  aspect-ratio: 0.44;
-  flex-direction: column;
-  align-items: center;
-  transform: translateX(-50%) perspective(22rem) rotateX(calc(var(--sauce-pointer-y, 0) * 0.1rad))
-    rotateY(calc(var(--sauce-pointer-x, 0) * 0.12rad))
-    rotateZ(calc(var(--sauce-pointer-x, 0) * -0.055rad));
-}
-
-.emporio-sauce-fallback-cap {
-  z-index: 1;
-  width: 55%;
-  height: 10%;
-  border-radius: 12% 12% 6% 6% / 23% 23% 12% 12%;
+  width: min(62%, 15rem);
+  aspect-ratio: 1;
+  border-radius: 47% 53% 50% 50% / 52% 48% 54% 46%;
   background:
-    repeating-linear-gradient(90deg, #3d352e 0 2px, transparent 2px 4px),
-    linear-gradient(90deg, #1e1b17, #5c5145 38%, #29241e 85%);
+    radial-gradient(circle at 34% 28%, rgb(255 236 214 / 0.55), transparent 22%),
+    radial-gradient(circle at 60% 70%, var(--glaze), transparent 60%),
+    radial-gradient(circle at 45% 40%, var(--meat), color-mix(in srgb, var(--meat) 55%, black));
+  transform: translate(-50%, -50%);
+  transition: background 0.4s ease;
 }
 
-.emporio-sauce-fallback-body {
-  position: relative;
-  width: 100%;
-  height: 90%;
-  border-radius: 39% 39% 17% 17% / 21% 21% 6% 6%;
-  background:
-    linear-gradient(
-      90deg,
-      #21140999,
-      transparent 8%,
-      #fff1d54d 17%,
-      transparent 28%,
-      transparent 68%,
-      #2d140c88 100%
-    ),
-    linear-gradient(0deg, #2d160f70, transparent 8% 94%, #efe5c580 94%), var(--sauce-fill);
-  clip-path: polygon(
-    27% 0,
-    73% 0,
-    73% 8%,
-    81% 13%,
-    100% 25%,
-    100% 100%,
-    0 100%,
-    0 25%,
-    19% 13%,
-    27% 8%
-  );
-}
-
-.emporio-sauce-fallback-label {
-  position: absolute;
-  inset: 38% 0 18%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-evenly;
-  border-block: 2px solid var(--label-accent);
-  background: linear-gradient(90deg, #1a120b50, transparent 16% 80%, #1a120b55), var(--label-paper);
-  color: var(--label-ink);
-  text-align: center;
-}
-
-.emporio-sauce-fallback-label > * {
-  transform: rotateY(var(--sauce-turn, -7.5deg));
-  backface-visibility: hidden;
-}
-
-.emporio-sauce-fallback-label b,
-.emporio-sauce-fallback-label span {
-  font: 700 clamp(0.35rem, 1svh, 0.65rem) var(--font-sans);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.emporio-sauce-fallback-label strong {
-  padding-inline: 4%;
-  font: 700 clamp(0.54rem, 2svh, 1.12rem) / 1 var(--font-display);
-}
-
-.emporio-sauce-fallback-label i {
-  color: var(--label-accent);
-  font-size: clamp(0.65rem, 2svh, 1.35rem);
+.emporio-sauces-display[data-model-ready="true"] .emporio-meatball-fallback {
+  visibility: hidden;
 }
 
 .emporio-sauces-notes,
@@ -445,46 +419,6 @@
     filter: blur(0);
     transform: translateY(0);
   }
-}
-
-.tetto-drink-display::before {
-  position: absolute;
-  bottom: 8%;
-  left: 50%;
-  width: min(43%, 11rem);
-  height: 5%;
-  border-radius: 50%;
-  background: #442819;
-  opacity: 0.25;
-  filter: blur(8px);
-  transform: translateX(-50%);
-  content: "";
-}
-
-.tetto-month-beer {
-  background: radial-gradient(ellipse at 48% 56%, #b94a35 0, #a0342a 45%, var(--color-sienna) 78%);
-}
-
-.tetto-drink-display canvas {
-  visibility: hidden;
-}
-
-.tetto-drink-display[data-model-ready="true"] canvas {
-  visibility: visible;
-}
-
-.tetto-drink-display[data-model-ready="true"] .tetto-drink-fallback {
-  display: none;
-}
-
-.tetto-drink-fallback {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: clamp(5rem, 14svh, 9rem);
-  transform: perspective(25rem) rotateX(var(--drink-tilt-x, 0deg))
-    rotateY(var(--drink-tilt-y, 0deg));
 }
 
 @media (min-width: 48rem) {
@@ -766,8 +700,8 @@ body {
 
 .text-hero-shadow {
   text-shadow:
-    0 2px 28px rgba(0, 0, 0, 0.65),
-    0 1px 8px rgba(0, 0, 0, 0.45);
+    0 2px 28px rgba(26, 18, 11, 0.65),
+    0 1px 8px rgba(26, 18, 11, 0.45);
 }
 
 .parallax-hero-wrap {
@@ -845,12 +779,27 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   letter-spacing: var(--button-letter-spacing, 0.18em);
   text-align: center;
   text-transform: uppercase;
+  /* Hovers fade colour only (see "Button hovers" below). */
   transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease,
     transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 0.25s ease;
+}
+
+/* A button 15% larger than the standard pill (home hero). Colour changes ease slowly. */
+.btn-lift.btn-115 {
+  min-height: 2.875rem;
+  padding: calc(0.575rem + 0.11em) 1.15rem calc(0.575rem - 0.11em);
+  font-size: calc(var(--button-text-size, 0.75rem) * 1.15);
+  transition-property: background-color, border-color, color, transform, box-shadow;
+  transition-duration: 0.4s, 0.4s, 0.4s, 0.25s, 0.25s;
+  transition-timing-function: ease;
+}
+
+.btn-lift.btn-115 > :is(.ph, .ph-duotone, .ph-fill) {
+  font-size: 1.15rem;
 }
 
 @media (max-width: 399px) {
@@ -887,18 +836,19 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   padding-inline: 1.5rem;
 }
 
+/* Mezzo buttons keep their lift and shadow; everywhere else a hover only fades colour. */
 @media (hover: hover) {
-  .btn-lift:is(a[href], button:enabled):not(.btn-fill, [aria-disabled="true"]):hover {
+  .type-mezzo .btn-lift:is(a[href], button:enabled):not(.btn-fill, [aria-disabled="true"]):hover {
     box-shadow: 0 6px 20px rgba(26, 18, 11, 0.18);
   }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .btn-lift:is(a[href], button:enabled):not(.btn-fill, [aria-disabled="true"]):hover {
+  .type-mezzo .btn-lift:is(a[href], button:enabled):not(.btn-fill, [aria-disabled="true"]):hover {
     transform: translateY(-2px);
   }
 
-  .btn-lift:is(a[href], button:enabled):not(.btn-fill, [aria-disabled="true"]):active {
+  .type-mezzo .btn-lift:is(a[href], button:enabled):not(.btn-fill, [aria-disabled="true"]):active {
     transform: translateY(0);
   }
 }
@@ -931,6 +881,21 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 @media (prefers-reduced-motion: reduce) {
   .btn-fill {
     transition: none;
+  }
+}
+
+/* Outside Mezzo, a fill button fades to its fill colour instead of filling from the bottom. */
+.btn-fill:not(.type-mezzo *) {
+  background-image: none;
+  transition:
+    background-color 0.35s ease,
+    color 0.35s ease,
+    border-color 0.35s ease;
+}
+
+@media (hover: hover) {
+  .btn-fill:not(.type-mezzo *):is(a[href], button:enabled):not([aria-disabled="true"]):hover {
+    background-color: var(--fill-color);
   }
 }
 
@@ -983,9 +948,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     opacity: 0;
     translate: 0 12px;
     transition:
-      background-color 0.2s ease,
-      border-color 0.2s ease,
-      color 0.2s ease,
+      background-color 0.35s ease,
+      border-color 0.35s ease,
+      color 0.35s ease,
       transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
       box-shadow 0.25s ease,
       opacity 0.7s ease 0.15s,
@@ -1107,10 +1072,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * that reads on the fill. Red and empty buttons fill white; cream ones fill red.
  */
 .type-mezzo .btn-lift {
-  /* Mezzo buttons use Cutive, whose capitals already sit centred, so they skip
-     the Akzidenz offset applied to .btn-lift. */
+  /* Mezzo buttons use Knockout 71, whose capitals sit near the centre of the line,
+     so they skip the Akzidenz offset applied to .btn-lift. Knockout is condensed,
+     so it runs larger with less tracking. */
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
+  font-family: "Knockout 71", "Knockout 48", sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
   --mz-fill: var(--color-paper);
   --mz-text: var(--color-ink);
   --button-fill-color: transparent;
@@ -1125,6 +1094,12 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .type-mezzo .btn-lift:is(.bg-cream, .bg-paper) {
   --mz-fill: var(--color-sienna);
+  --mz-text: var(--color-cream);
+}
+
+/* Outline buttons on cream that should fill with Mezzo's dark red. */
+.type-mezzo .btn-lift.mz-fill-deep {
+  --mz-fill: var(--color-sienna-deep);
   --mz-text: var(--color-cream);
 }
 
@@ -1176,6 +1151,95 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/* Catering dish window: fades (and lifts slightly) in and out. */
+.dish-modal-backdrop {
+  animation: dish-fade-in 0.26s ease both;
+}
+
+.dish-modal-backdrop .dish-modal {
+  animation: dish-rise-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dish-modal-backdrop[data-leaving] {
+  animation: dish-fade-out 0.26s ease both;
+}
+
+.dish-modal-backdrop[data-leaving] .dish-modal {
+  animation: dish-rise-out 0.26s ease both;
+}
+
+@keyframes dish-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dish-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dish-rise-in {
+  from {
+    translate: 0 0.75rem;
+    scale: 0.98;
+  }
+}
+
+@keyframes dish-rise-out {
+  to {
+    translate: 0 0.5rem;
+    scale: 0.98;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dish-modal-backdrop,
+  .dish-modal-backdrop .dish-modal {
+    animation: none;
+  }
+}
+
+/* Step 4 sauce name: fades up as each sauce comes round. */
+@media (prefers-reduced-motion: no-preference) {
+  .sauce-carousel-name {
+    animation: sauce-name-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes sauce-name-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    translate: 0 0.4rem;
+  }
+}
+
+/* Menu page arrows: the destination's name fades in under the arrow on hover. */
+.menu-arrow-label {
+  opacity: 0;
+  translate: 0 -0.35rem;
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    translate 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-arrow:is(:hover, :focus-visible) .menu-arrow-label {
+  opacity: 1;
+  translate: none;
+}
+
+/*
+ * Pills set in Akzidenz without .btn-lift (selects, filter chips): Akzidenz puts its
+ * capitals at the top of the line box, so the padding shifts by 0.11em to centre them.
+ */
+.pill-text {
+  padding-top: calc(0.5rem + 0.11em);
+  padding-bottom: calc(0.5rem - 0.11em);
+}
+
 /* Lists that reveal one line at a time (each child sets --line). */
 @media (prefers-reduced-motion: no-preference) {
   .line-reveal > * {
@@ -1191,6 +1255,183 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     translate: none;
     transition-delay: calc(0.2s + var(--line, 0) * 0.11s);
   }
+}
+
+/*
+ * Photo frames: a thin stroke inside every regular (non-hero) photo. Red on light
+ * backgrounds, cream on red or brown ones. Put .photo-frame on the photo's positioned
+ * container; .photo-frame-cream / .photo-frame-red force a colour. Mezzo pages have none.
+ */
+:is(.bg-sienna, .bg-sienna-deep, .bg-sienna-bright, .bg-ink, .text-cream):not(.photo-frame) {
+  --photo-frame-color: var(--color-cream);
+}
+
+:is(.bg-paper, .bg-paper-deep, .bg-cream, .bg-white):not(.photo-frame) {
+  --photo-frame-color: var(--color-sienna);
+}
+
+.photo-frame::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1.5px solid var(--photo-frame-color, var(--color-sienna));
+  border-radius: inherit;
+  pointer-events: none;
+  content: "";
+}
+
+.photo-frame.photo-frame-cream {
+  --photo-frame-color: var(--color-cream);
+}
+
+.photo-frame.photo-frame-red {
+  --photo-frame-color: var(--color-sienna);
+}
+
+.type-mezzo .photo-frame::after {
+  display: none;
+}
+
+/* Emporio (page and menu): the frame is roughened like Emporio's display type. */
+.type-emporio .photo-frame::after {
+  border-width: 2.5px;
+  filter: url(#rough-edge);
+}
+
+/* Il Tetto drink drawings: the one on show fades in, the others fade out. */
+.drink-drawing-swap {
+  opacity: 0;
+  scale: 0.96;
+  transition:
+    opacity 0.45s ease,
+    scale 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.drink-drawing-swap[data-active="true"] {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Word bar (Il Tetto): two oversized lines that slide opposite ways on scroll. */
+.word-bar-line {
+  display: flex;
+  width: max-content;
+  font-family: "Knockout 71", "Knockout 48", sans-serif;
+  font-size: clamp(3.5rem, 11vw, 10rem);
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* Knockout has no italic; let the browser slant it. */
+  font-synthesis: style;
+  will-change: transform;
+}
+
+.word-bar-line + .word-bar-line {
+  margin-top: 0.08em;
+}
+
+.word-bar-run {
+  display: flex;
+  align-items: center;
+}
+
+.word-bar-run > * > * {
+  padding-inline: 0.22em;
+}
+
+.word-bar-dot {
+  font-size: 0.45em;
+  color: var(--color-sienna);
+}
+
+/* Masonry strip (Il Tetto): a screen-tall grid of photos drifting left to right. */
+.masonry-strip {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--color-paper);
+  padding-block: 1rem;
+}
+
+.masonry-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+}
+
+.masonry-run {
+  display: flex;
+  height: 100%;
+  gap: 1rem;
+  padding-right: 1rem;
+}
+
+.masonry-column {
+  display: flex;
+  width: clamp(12rem, 22vw, 22rem);
+  height: 100%;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.masonry-item {
+  position: relative;
+  min-height: 0;
+  flex-basis: 0;
+  overflow: hidden;
+  transition:
+    scale 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.5s ease,
+    box-shadow 0.7s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Keeps drifting under the pointer too, so it is always moving. */
+  .masonry-track {
+    animation: masonry-drift 120s linear infinite;
+  }
+}
+
+@keyframes masonry-drift {
+  from {
+    transform: translateX(-50%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (hover: hover) {
+  /* Just enough blur to push the others back. */
+  .masonry-strip:has(.masonry-item:hover) .masonry-item:not(:hover) {
+    filter: blur(1.5px);
+  }
+
+  .masonry-item:hover {
+    z-index: 2;
+    scale: 1.15;
+    box-shadow: 0 24px 60px -18px rgba(26, 18, 11, 0.55);
+  }
+}
+
+/* Building tour: the floors of the drawing are buttons. Invisible until hovered or focused. */
+.building-floor-target {
+  fill: var(--color-sienna);
+  fill-opacity: 0;
+  cursor: pointer;
+  outline: none;
+  transition: fill-opacity 0.3s ease;
+}
+
+.building-floor-target:hover {
+  fill-opacity: 0.12;
+}
+
+.building-floor-target:focus-visible {
+  fill-opacity: 0.18;
+  stroke: var(--color-sienna);
+  stroke-width: 3;
 }
 
 /* Building tour: the right-hand panels cross-fade as each floor takes over. */

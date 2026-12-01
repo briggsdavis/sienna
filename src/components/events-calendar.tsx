@@ -201,12 +201,14 @@ export function EventsCalendar() {
                 className="scroll-rise overflow-hidden border border-ink/10 bg-paper"
               >
                 {event.image && (
-                  <img
-                    src={event.image}
-                    alt=""
-                    loading="lazy"
-                    className="aspect-[16/9] w-full object-cover"
-                  />
+                  <div className="photo-frame relative">
+                    <img
+                      src={event.image}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[16/9] w-full object-cover"
+                    />
+                  </div>
                 )}
                 <div className="p-6">
                   <h4 className="font-display text-3xl leading-tight">

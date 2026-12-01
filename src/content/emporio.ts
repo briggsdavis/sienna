@@ -73,6 +73,53 @@ export const SAUCES = [
   },
 ] as const
 
+/**
+ * The five meatballs in Step 3, each drawn in 3D. Colours: `meat` is the browned ball,
+ * `glaze` the sauce sheen over it, `fleck` the garnish on top.
+ */
+export const MEATBALL_FLAVORS = [
+  {
+    name: "Classic Italian",
+    note: "beef and pork, parmesan, simmered in marinara",
+    heat: 0,
+    meat: "#6e3420",
+    glaze: "#a3261a",
+    fleck: "#f1e6c8",
+  },
+  {
+    name: "Chicken Parm",
+    note: "ground thigh, mozzarella, toasted breadcrumb",
+    heat: 0,
+    meat: "#b07a45",
+    glaze: "#d9a24f",
+    fleck: "#fbf3dc",
+  },
+  {
+    name: "Spicy Calabrian",
+    note: "pork and fennel, calabrian chili, hot honey",
+    heat: 3,
+    meat: "#7c2a18",
+    glaze: "#c0341c",
+    fleck: "#e85a2b",
+  },
+  {
+    name: "Buffalo Chicken",
+    note: "frank's and butter, a crumble of bleu cheese",
+    heat: 2,
+    meat: "#a85a2a",
+    glaze: "#e0661f",
+    fleck: "#f3efe6",
+  },
+  {
+    name: "Pesto Veggie",
+    note: "lentil and mushroom, basil pesto, pecorino",
+    heat: 0,
+    meat: "#5b4a2c",
+    glaze: "#5f7a2a",
+    fleck: "#9cc06a",
+  },
+] as const
+
 export const BALL_TYPES = [
   {
     name: "Classic Italian",

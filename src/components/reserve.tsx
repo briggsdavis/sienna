@@ -73,13 +73,17 @@ export function ReservationPanel({
   const button = dark
     ? mezzo
       ? `bg-cream text-sienna-deep ${fillHover ? "btn-fill [--button-fill-color:var(--color-sienna-deep)]" : "hover:bg-paper"}`
-      : `bg-cream text-sienna ${fillHover ? "btn-fill" : "hover:bg-paper"}`
+      : "bg-paper text-sienna hover:bg-sienna hover:text-cream"
     : mezzo
       ? `bg-sienna-deep text-cream ${fillHover ? "btn-fill [--button-fill-color:var(--color-ink)]" : "hover:bg-ink"}`
-      : `bg-sienna text-cream ${fillHover ? "btn-fill [--button-fill-color:var(--color-sienna-deep)]" : "hover:bg-sienna-bright"}`
-  const outline = dark
-    ? `border-cream/50 ${fillHover ? "btn-fill btn-fill-cream" : "hover:bg-cream/10"}`
-    : `border-ink/30 text-ink ${fillHover ? "btn-fill" : "hover:bg-ink/5"}`
+      : "bg-sienna text-cream hover:bg-ink"
+  const outline = mezzo
+    ? dark
+      ? `border-cream/50 ${fillHover ? "btn-fill btn-fill-cream" : "hover:bg-cream/10"}`
+      : `border-ink/30 text-ink ${fillHover ? "btn-fill" : "hover:bg-ink/5"}`
+    : dark
+      ? "border-cream/50 hover:border-sienna hover:bg-sienna"
+      : "border-ink/30 text-ink hover:border-ink hover:bg-ink hover:text-cream"
 
   if (!reservation) return <div className="h-14" />
 

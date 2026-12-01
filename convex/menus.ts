@@ -20,6 +20,7 @@ async function loadMenu(ctx: QueryCtx, menu: Doc<"menuSections">["menu"], includ
       return {
         ...section,
         image: await resolveImage(ctx, section),
+        image2: await resolveImage(ctx, { imageId: section.image2Id, imageUrl: section.image2Url }),
         items: await Promise.all(
           visible.map(async (item) => ({ ...item, image: await resolveImage(ctx, item) })),
         ),
@@ -46,6 +47,8 @@ const sectionFields = {
   subtitle: v.optional(v.string()),
   imageId: v.optional(v.id("_storage")),
   imageUrl: v.optional(v.string()),
+  image2Id: v.optional(v.id("_storage")),
+  image2Url: v.optional(v.string()),
 }
 
 export const createSection = mutation({
@@ -113,6 +116,7 @@ const itemFields = {
   note: v.optional(v.string()),
   serves: v.optional(v.string()),
   kitchen: v.optional(v.union(v.literal("emporio"), v.literal("mezzo"))),
+  stickers: v.optional(v.array(v.string())),
   available: v.boolean(),
   hidden: v.boolean(),
   imageId: v.optional(v.id("_storage")),

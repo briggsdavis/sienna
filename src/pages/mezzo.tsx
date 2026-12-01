@@ -4,14 +4,26 @@ import { FadeIn } from "@/components/fade-in"
 import { HeroIntro, PageHero } from "@/components/hero"
 import { MezzoSpecials } from "@/components/mezzo-specials"
 import { MezzoValueIcon, useInView } from "@/components/mezzo-value-icon"
+import { PageShortcuts } from "@/components/page-shortcuts"
 import { ParallaxImage } from "@/components/parallax-image"
 import { ReservationPanel, ReserveLink } from "@/components/reserve"
 import { SectionBreak } from "@/components/section-break"
 import { Seo, restaurantJsonLd } from "@/components/seo"
 import { GALLERY_PHOTOS, HIGHLIGHTS, HOURS, MENU_SAMPLES, VALUES } from "@/content/mezzo"
+import { useScrollCorners } from "@/hooks/use-scroll-corners"
 import { useScrollScale } from "@/hooks/use-scroll-scale"
 import { PAGE_SEO } from "@/lib/pages"
 import { FLOORS } from "@/lib/site"
+
+const SHORTCUTS = [
+  { label: "Daily Specials", icon: "ph-star", href: "#specials" },
+  { label: "Menu", icon: "ph-list-magnifying-glass", href: FLOORS.mezzo.menuHref },
+  { label: "Featured Dishes", icon: "ph-fork-knife", href: "#featured-dishes" },
+  { label: "Reserve", icon: "ph-calendar-dots", href: "#reserve" },
+]
+
+/** A slight, fixed tilt per featured dish, alternating direction. */
+const DISH_TILTS = [-2.2, 1.6, -1.1, 2.4, -1.7, 1.2]
 
 const JSON_LD = restaurantJsonLd({
   name: "Mezzo at Sienna Mercato",
@@ -26,6 +38,7 @@ export function Mezzo() {
       <div className="type-mezzo relative">
         <Seo path="/mezzo" {...PAGE_SEO["/mezzo"]} jsonLd={JSON_LD} />
         <Hero />
+        <PageShortcuts shortcuts={SHORTCUTS} tone="mezzo" />
         <Intro />
         <Gallery />
         <Highlights />
@@ -55,12 +68,11 @@ function Hero() {
           bottomPadding="pb-0"
         >
           <div className="my-auto flex flex-col items-center text-center">
-            <img
-              src={floor.logo}
-              alt=""
-              className="rise mb-5 h-16 w-auto max-w-[55vw] object-contain brightness-0 invert"
+            <HeroIntro
+              title={floor.name}
+              words
+              size="text-[clamp(5rem,calc(14vw*var(--site-type-scale)),12rem)]"
             />
-            <HeroIntro title={floor.name} words />
             <MezzoActions hero />
           </div>
         </PageHero>
@@ -81,7 +93,9 @@ function MezzoActions({ hero = false }: { hero?: boolean }) {
   const reserveTone = hero
     ? "bg-paper text-ink"
     : "bg-sienna-deep text-cream [--button-fill-color:var(--color-ink)]"
-  const menuTone = hero ? "btn-fill-cream border-cream/50 text-cream" : "border-ink/30 text-ink"
+  const menuTone = hero
+    ? "border-sienna-deep bg-sienna-deep text-cream"
+    : "mz-fill-deep border-ink/30 text-ink"
 
   return (
     <div
@@ -103,7 +117,17 @@ function MezzoActions({ hero = false }: { hero?: boolean }) {
 
 function Intro() {
   return (
-    <section aria-label="About Mezzo" className="bg-cream py-14 md:py-24">
+    <section
+      aria-label="About Mezzo"
+      className="relative isolate overflow-hidden bg-cream py-14 md:py-24"
+    >
+      {/* The olive branch drawing from the Mezzo menu, tilted off the right edge. */}
+      <img
+        src="/images/3.webp"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[38%] right-0 -z-10 aspect-square w-1/2 translate-x-1/4 -translate-y-1/2 rotate-45 object-contain opacity-80"
+      />
       <div className="site-container grid items-center gap-8 md:grid-cols-[1.25fr_1fr] md:gap-12 lg:gap-20">
         <div className="relative aspect-[4/5] overflow-hidden bg-paper-deep">
           <EImage k="intro.image" d="/images/mezzo/dining-room-table.webp">
@@ -164,9 +188,14 @@ function Values() {
 
 function Gallery() {
   const galleryRef = useScrollScale<HTMLDivElement>()
+  const corners = useScrollCorners<HTMLElement>(GALLERY_PHOTOS)
 
   return (
-    <section aria-label="Mezzo photo gallery" className="bg-sienna-deep py-10 md:py-20">
+    <section
+      ref={corners}
+      aria-label="Mezzo photo gallery"
+      className="bg-sienna-deep py-10 md:py-20"
+    >
       <div ref={galleryRef} className="site-container grid grid-cols-3 items-center gap-2 sm:gap-4">
         {GALLERY_PHOTOS.map((image, index) => (
           <div
@@ -174,7 +203,11 @@ function Gallery() {
             data-scroll-scale
             className={index === 1 ? "aspect-[3/4]" : "aspect-[4/3]"}
           >
-            <div className="relative h-full overflow-hidden bg-paper-deep motion-safe:[scale:var(--scroll-image-scale,1)]">
+            <div
+              data-scroll-corners
+              data-scroll-corners-max="40"
+              className="relative h-full overflow-hidden bg-paper-deep shadow-[0_10px_28px_-10px_rgba(26,18,11,0.55)] motion-safe:[scale:var(--scroll-image-scale,1)]"
+            >
               <EImage k={`gallery.${image.id}.image`} d={image.photo}>
                 {(src) => (
                   <ParallaxImage
@@ -214,23 +247,28 @@ function Highlights() {
                 {(src) => <ParallaxImage src={src} alt={feature.alt} loading="lazy" speed={0.08} />}
               </EImage>
             </div>
-            <FadeIn delay={0.12} className="mezzo-highlight-copy" stagger>
-              <div className={index > 0 ? "pt-3" : ""}>
-                <Eyebrow k={`highlights.${feature.id}.eyebrow`} d={feature.eyebrow} />
+            <FadeIn delay={0.12} className="mezzo-highlight-copy">
+              {/* The drawing sits to the right of the text. */}
+              <div className="flex items-center gap-5 md:gap-6 lg:gap-8">
+                <div className="min-w-0">
+                  <div className={index > 0 ? "pt-3" : ""}>
+                    <Eyebrow k={`highlights.${feature.id}.eyebrow`} d={feature.eyebrow} />
+                  </div>
+                  <h2
+                    className={`font-display text-[clamp(1.16rem,calc(2.4vw*var(--site-type-scale)),2.12rem)] leading-none whitespace-nowrap text-ink`}
+                  >
+                    <EText k={`highlights.${feature.id}.title`} d={feature.title} words={0.12} />
+                  </h2>
+                  <p className="mt-4 max-w-sm font-body text-[0.9rem] leading-relaxed text-ink-soft">
+                    <EText k={`highlights.${feature.id}.body`} d={feature.body} words={0.3} />
+                  </p>
+                </div>
+                <MezzoValueIcon
+                  name={feature.icon}
+                  delay={0.5}
+                  className="h-auto w-24 shrink-0 text-ink-soft/80 md:w-[7rem] lg:w-[9rem]"
+                />
               </div>
-              <h2
-                className={`font-display text-[clamp(1.16rem,calc(2.4vw*var(--site-type-scale)),2.12rem)] leading-none whitespace-nowrap text-ink`}
-              >
-                <EText k={`highlights.${feature.id}.title`} d={feature.title} words={0.12} />
-              </h2>
-              <p className="mt-4 max-w-sm font-body text-[0.9rem] leading-relaxed text-ink-soft">
-                <EText k={`highlights.${feature.id}.body`} d={feature.body} words={0.3} />
-              </p>
-              <MezzoValueIcon
-                name={feature.icon}
-                delay={0.5}
-                className="mt-6 h-auto w-full max-w-[10rem] text-ink-soft/80 md:mt-5 md:max-w-[7rem] lg:max-w-[9rem]"
-              />
             </FadeIn>
           </article>
         ))}
@@ -243,7 +281,11 @@ function FeaturedDishes() {
   const dishesRef = useScrollScale<HTMLUListElement>()
 
   return (
-    <section aria-labelledby="mezzo-featured-dishes" className="bg-cream py-16 text-ink md:py-24">
+    <section
+      id="featured-dishes"
+      aria-labelledby="mezzo-featured-dishes"
+      className="scroll-mt-20 bg-cream py-16 text-ink md:py-24"
+    >
       <div className="site-container">
         <FadeIn className="mb-8 flex flex-wrap items-end justify-between gap-5 md:mb-10" stagger>
           <div>
@@ -259,17 +301,21 @@ function FeaturedDishes() {
             k="sampleMenu.link"
             label="View the full menu"
             href={FLOORS.mezzo.menuHref}
-            className="btn-lift btn-fill border border-ink/30 text-ink"
+            className="btn-lift btn-fill mz-fill-deep border border-ink/30 text-ink"
           />
         </FadeIn>
         <ul
           ref={dishesRef}
           className="grid grid-cols-2 gap-x-[0.8rem] gap-y-[1.6rem] sm:gap-x-[1.2rem] md:grid-cols-3 lg:grid-cols-5"
         >
-          {MENU_SAMPLES.map((dish) => (
-            <li key={dish.id}>
-              <div data-scroll-scale className="aspect-[4/5]">
-                <div className="relative h-full overflow-hidden bg-paper-deep motion-safe:[scale:var(--scroll-image-scale,1)]">
+          {MENU_SAMPLES.map((dish, index) => (
+            <li key={dish.id} className="text-center">
+              <div
+                data-scroll-scale
+                className="aspect-[4/5]"
+                style={{ rotate: `${DISH_TILTS[index % DISH_TILTS.length]}deg` }}
+              >
+                <div className="relative h-full overflow-hidden bg-paper-deep shadow-[0_6px_14px_-6px_rgba(26,18,11,0.4)] motion-safe:[scale:var(--scroll-image-scale,1)]">
                   <EImage k={`sampleMenu.${dish.id}.image`} d={dish.photo}>
                     {(src) => (
                       <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -280,7 +326,7 @@ function FeaturedDishes() {
               <h3 className="mt-4 font-display text-xl leading-tight">
                 <EText k={`sampleMenu.${dish.id}.name`} d={dish.name} words />
               </h3>
-              <p className="mt-2 font-body text-sm leading-relaxed text-ink-soft">
+              <p className="mx-auto mt-2 max-w-[16rem] font-body text-sm leading-relaxed text-ink-soft">
                 <EText k={`sampleMenu.${dish.id}.description`} d={dish.description} words={0.15} />
               </p>
             </li>
@@ -355,7 +401,10 @@ function ClosingStrip() {
       aria-label="Explore the other floors"
       className="bg-sienna-deep px-6 py-12 text-cream md:py-16"
     >
-      <SectionBreak icon="stairs" className="mx-auto mb-10 max-w-[1400px] text-cream/85 md:mb-12" />
+      <SectionBreak
+        image={FLOORS.mezzo.logo}
+        className="mx-auto mb-10 max-w-[1400px] text-cream/85 md:mb-12"
+      />
       <FadeIn className="flex justify-center">
         <div className="btn-pair">
           <ELink

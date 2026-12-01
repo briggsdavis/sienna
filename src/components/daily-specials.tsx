@@ -92,7 +92,7 @@ export function DailySpecials({
                 className={`flex flex-col overflow-hidden border ${t.card}`}
               >
                 {special.image && (
-                  <div className="aspect-[16/10] overflow-hidden">
+                  <div className="photo-frame relative aspect-[16/10] overflow-hidden">
                     <img
                       src={special.image}
                       alt={special.name}

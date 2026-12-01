@@ -3,13 +3,14 @@ import { Link } from "react-router"
 import { ExternalLink } from "@/components/external-link"
 import { useSettings } from "@/components/reserve"
 import { SignupForm } from "@/components/signup-form"
+import { Wordmark } from "@/components/wordmark"
 import { useTrackClick } from "@/lib/analytics"
 import { ADDRESS, FLOORS, PHONE, SOCIAL_LINKS } from "@/lib/site"
 
 const EXPLORE_LINKS = [
-  { label: "Il Tetto", to: FLOORS.tetto.href },
-  { label: "Mezzo", to: FLOORS.mezzo.href },
   { label: "Emporio", to: FLOORS.emporio.href },
+  { label: "Mezzo", to: FLOORS.mezzo.href },
+  { label: "Il Tetto", to: FLOORS.tetto.href },
   { label: "Menus", to: FLOORS.mezzo.menuHref },
   { label: "Home", to: "/" },
   { label: "Events & Private Dining", to: "/events" },
@@ -19,7 +20,26 @@ const EXPLORE_LINKS = [
 
 function Heading({ children }: { children: string }) {
   return (
-    <div className="font-serif text-xs tracking-[0.3em] text-cream/85 uppercase">{children}</div>
+    <div className="flex min-h-8 items-center font-knockout text-xl leading-none tracking-[0.12em] text-cream uppercase">
+      {children}
+    </div>
+  )
+}
+
+function SocialIcons() {
+  return (
+    <div className="flex min-h-8 flex-wrap items-center gap-4">
+      {SOCIAL_LINKS.map((social) => (
+        <ExternalLink
+          key={social.label}
+          href={social.href}
+          aria-label={social.label}
+          className="transition-opacity hover:opacity-75"
+        >
+          <i className={`ph ${social.icon} block text-2xl leading-none`} />
+        </ExternalLink>
+      ))}
+    </div>
   )
 }
 
@@ -52,24 +72,8 @@ export function Footer() {
       ref={footer}
       className="relative bg-sienna text-cream motion-safe:sticky motion-safe:bottom-[var(--footer-sticky-bottom,0px)] motion-safe:has-[:focus-visible]:relative motion-safe:has-[:focus-visible]:bottom-auto"
     >
-      <div className="site-container flex flex-col items-center gap-3 pt-8 lg:pt-10">
-        <img
-          src="/images/brand/sienna-mercato-logo.png"
-          alt="Sienna Mercato"
-          className="h-[2.875rem] w-auto brightness-0 invert"
-        />
-        <div className="flex flex-wrap justify-center gap-4">
-          {SOCIAL_LINKS.map((social) => (
-            <ExternalLink
-              key={social.label}
-              href={social.href}
-              aria-label={social.label}
-              className="transition-opacity hover:opacity-75"
-            >
-              <i className={`ph ${social.icon} text-2xl`} />
-            </ExternalLink>
-          ))}
-        </div>
+      <div className="site-container flex justify-center pt-8 lg:pt-10">
+        <Wordmark className="h-12 text-cream" />
       </div>
 
       <div className="site-container grid grid-cols-2 gap-x-6 gap-y-6 py-6 lg:grid-cols-[0.8fr_0.95fr_1.15fr] lg:gap-10 lg:py-8">
@@ -89,8 +93,13 @@ export function Footer() {
         </div>
 
         <div>
-          <Heading>Explore</Heading>
-          <ul className="mt-3 grid gap-x-6 gap-y-1.5 font-serif sm:grid-cols-2">
+          {/* The social icons sit above the second column of links, level with the heading. */}
+          <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <Heading>Explore</Heading>
+            <SocialIcons />
+          </div>
+          {/* Fills column by column, so the three restaurants read first, in floor order. */}
+          <ul className="mt-3 grid gap-x-6 gap-y-1.5 font-serif sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-5">
             {EXPLORE_LINKS.map((link) => (
               <li key={link.label}>
                 <Link className="under" to={link.to}>

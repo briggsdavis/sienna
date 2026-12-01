@@ -43,7 +43,10 @@ export function useEditMode() {
   return useContext(EditModeContext)
 }
 
-type Content = Record<string, { text?: string; href?: string; image?: string | null }>
+type Content = Record<
+  string,
+  { text?: string; href?: string; image?: string | null; video?: boolean }
+>
 
 const PageContext = createContext<{ page: string; content: Content | undefined }>({
   page: "",
@@ -138,10 +141,14 @@ export function EImage({
   k,
   d,
   children,
+  allowVideo = false,
 }: {
   k: string
   d: string
-  children: (src: string) => ReactNode
+  /** `video` is true when an admin uploaded a video here (only with `allowVideo`). */
+  children: (src: string, media: { video: boolean }) => ReactNode
+  /** Let admins upload a video as well as an image. */
+  allowVideo?: boolean
 }) {
   const { page, entry } = useEntry(k)
   const { editing } = useEditMode()
@@ -150,15 +157,18 @@ export function EImage({
   const upload = useUpload()
   const [busy, setBusy] = useState(false)
   const src = entry?.image ?? d
+  const video = allowVideo && !!entry?.video && !!entry.image
 
   const replace = async (e: MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    const file = await pickFile()
+    const file = await pickFile(
+      allowVideo ? "image/*,video/mp4,video/webm,video/quicktime" : undefined,
+    )
     if (!file) return
     setBusy(true)
     try {
-      const imageId = await upload(file)
+      const imageId = await upload(file, { allowVideo })
       await set({ page, key: k, imageId })
     } catch (err) {
       alert(errorMessage(err))
@@ -169,7 +179,7 @@ export function EImage({
 
   return (
     <>
-      {children(src)}
+      {children(src, { video })}
       {editing && (
         <span className="absolute top-3 right-3 z-40 flex gap-1.5 font-sans">
           <button
@@ -178,7 +188,7 @@ export function EImage({
             className="rounded-full bg-ink/85 px-3 py-1.5 text-xs text-cream shadow-lg hover:bg-sienna"
           >
             <i className="ph ph-image mr-1" />
-            {busy ? "Uploading..." : "Replace image"}
+            {busy ? "Uploading..." : allowVideo ? "Replace image or video" : "Replace image"}
           </button>
           {entry?.image && (
             <button
@@ -202,6 +212,12 @@ export function EImage({
 export function useContentHref(k: string, d: string) {
   const { entry } = useEntry(k)
   return entry?.href || d
+}
+
+/** The saved label and destination of an editable button (ELink), with defaults. */
+export function useContentLink(k: string, label: string, href: string) {
+  const { entry, loading } = useEntry(k)
+  return { label: entry?.text || label, href: entry?.href || href, loading }
 }
 
 export function ELink({
