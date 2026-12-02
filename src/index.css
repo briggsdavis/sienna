@@ -640,8 +640,38 @@ body {
     opacity: 1;
   }
 }
-.page-enter {
-  animation: page-enter 0.35s ease both;
+/* Fallback where view transitions aren't supported. */
+@supports not (view-transition-name: none) {
+  .page-enter {
+    animation: page-enter 0.35s ease both;
+  }
+}
+
+/* Page changes: the old page blurs out as the new one blurs in. Quick but never a cut. */
+@keyframes page-blur-out {
+  to {
+    opacity: 0;
+    filter: blur(10px);
+  }
+}
+@keyframes page-blur-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+}
+::view-transition-old(root) {
+  animation: page-blur-out 0.3s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) {
+  animation: page-blur-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
 }
 
 .fade-in-base {

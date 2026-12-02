@@ -60,7 +60,10 @@ export const router = createBrowserRouter([
     errorElement: <NotFound />,
     children: [
       { index: true, element: <Overview /> },
-      { path: "inquiries", element: <Navigate to="/admin/inquiries/catering" replace /> },
+      {
+        path: "inquiries",
+        element: <Navigate to="/admin/inquiries/catering" replace />,
+      },
       { path: "inquiries/:kind", element: <InquiriesAdmin /> },
       { path: "menus", element: <Navigate to="/admin/menus/tetto" replace /> },
       { path: "menus/:menu", element: <MenusAdmin /> },
@@ -73,3 +76,14 @@ export const router = createBrowserRouter([
     ],
   },
 ])
+
+// Every in-app navigation runs as a view transition, so pages blur across (see index.css).
+const navigate = router.navigate.bind(router)
+router.navigate = ((to: Parameters<typeof navigate>[0], opts?: Parameters<typeof navigate>[1]) =>
+  typeof to === "number"
+    ? navigate(to)
+    : // Links pass viewTransition: undefined explicitly, so default it after the spread.
+      navigate(to, {
+        ...opts,
+        viewTransition: opts?.viewTransition ?? true,
+      })) as typeof router.navigate

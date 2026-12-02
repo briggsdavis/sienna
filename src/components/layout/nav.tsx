@@ -246,7 +246,7 @@ export function Nav({ solid = false }: { solid?: boolean }) {
   return (
     <>
       <header
-        className={`fixed top-0 right-0 left-0 z-50 transition-all duration-500 ${
+        className={`fixed top-0 right-0 left-0 z-50 [view-transition-name:site-nav] transition-all duration-500 ${
           hidden && !menuOpen ? "-translate-y-full" : "translate-y-0"
         }`}
       >

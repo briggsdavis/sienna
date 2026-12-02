@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useLayoutEffect } from "react"
 import { Outlet, useLocation, useMatch } from "react-router"
 import { CartButton, CartDrawer } from "@/components/cart"
 import { EditModeProvider, EditToolbar } from "@/components/editable"
@@ -15,11 +15,13 @@ import { CartProvider } from "@/lib/cart"
 function ScrollManager() {
   const { pathname, hash } = useLocation()
 
+  // Before paint, so the incoming page is captured at the top for the transition.
+  useLayoutEffect(() => {
+    if (!hash) window.scrollTo({ top: 0, behavior: "instant" })
+  }, [pathname, hash])
+
   useEffect(() => {
-    if (!hash) {
-      window.scrollTo({ top: 0, behavior: "instant" })
-      return
-    }
+    if (!hash) return
     const timer = window.setTimeout(() => {
       document.getElementById(hash.slice(1))?.scrollIntoView()
     }, 350)

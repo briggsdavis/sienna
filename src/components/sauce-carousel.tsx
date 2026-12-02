@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react"
 import { EImage, EText, useEditablePageContent, useEditMode } from "@/components/editable"
 import { SAUCES } from "@/content/emporio"
-import { useScrollCorners } from "@/hooks/use-scroll-corners"
 import { unsplash } from "@/lib/site"
 
 const HEAT_LEVELS = ["No heat", "Mild", "Medium", "Hot"]
@@ -21,9 +20,20 @@ const CARD_GAP = 0.04
 const RADIUS = 2.25
 const PERSPECTIVE = 4
 const CARD_ASPECT = 0.75
-const SLICES = 16
+const SLICES = 12
 const CARD_ANGLE = (1 + CARD_GAP) / RADIUS
 const COUNT = PICKS.length
+
+/**
+ * The rough red frame as an SVG image: same roughening as the site's #rough-edge filter,
+ * but rasterised once by the browser and reused by every slice of every card.
+ */
+function frameImage(width: number, height: number, radius: number) {
+  const w = Math.round(width)
+  const h = Math.round(height)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><filter id="r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.25" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter><rect x="1.75" y="1.75" width="${w - 3.5}" height="${h - 3.5}" rx="${Math.max(0, radius - 1.75)}" fill="none" stroke="#e03c31" stroke-width="2.5" filter="url(#r)"/></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}
 
 function wrapOffset(offset: number) {
   const d = ((offset % COUNT) + COUNT) % COUNT
@@ -33,7 +43,13 @@ const wrapIndex = (index: number) => ((index % COUNT) + COUNT) % COUNT
 
 /*
  * Emporio Step 4, "Choose a sauce": the sauces turn by on a curved carousel, stepped
- * with the arrows, the numbers, a sideways scroll or a drag, and turn round forever. The name and notes swap with each sauce.
+ * with the arrows, the numbers, a sideways scroll or a drag, and turn round forever. The
+ * name and notes swap with each sauce.
+ *
+ * Performance: each frame only rewrites the cards' rotations. Geometry is measured on
+ * resize; the rounded corners and rough frame come from one cached SVG image per corner
+ * radius (stepped, so it only changes a few times as the page scrolls), instead of a live
+ * SVG filter on every slice.
  */
 export function SauceCarousel() {
   const stageRef = useRef<HTMLDivElement>(null)
@@ -42,18 +58,21 @@ export function SauceCarousel() {
   const positionRef = useRef(0)
   const [active, setActive] = useState(0)
   const content = useEditablePageContent()
-  const region = useScrollCorners<HTMLElement>(PICKS)
   const { editing } = useEditMode()
   const images = PICKS.map(
     (pick, index) => content?.[`sauceCarousel.${index}.image`]?.image ?? pick.image,
   )
 
-  const layout = (position: number) => {
-    positionRef.current = position
+  const cardWidthRef = useRef(400)
+  const shownRef = useRef<boolean[]>([])
+
+  // Sizes the drum; only on mount and resize.
+  const measure = () => {
     const stage = stageRef.current
     const ring = ringRef.current
     if (!stage || !ring) return
     const card = Math.min(stage.clientWidth * 0.5, window.innerHeight * 0.55)
+    cardWidthRef.current = card
     const fade = Math.max(0, (stage.offsetWidth - card) / 2 - 4)
     stage.style.height = `${card * CARD_ASPECT * 1.06}px`
     stage.style.setProperty("--ring-w", `${card}px`)
@@ -61,21 +80,72 @@ export function SauceCarousel() {
     stage.style.perspective = `${card * PERSPECTIVE}px`
     stage.style.maskImage = `linear-gradient(to right, transparent, #000 ${fade}px, #000 calc(100% - ${fade}px), transparent)`
     ring.style.transform = `translateZ(${-card * RADIUS}px)`
+  }
+
+  // Turns the drum; the only work done per animation frame.
+  const layout = (position: number) => {
+    positionRef.current = position
     cardRefs.current.forEach((el, index) => {
       if (!el) return
       const d = wrapOffset(index - position)
-      el.style.visibility = Math.abs(d) < 2.2 ? "visible" : "hidden"
-      el.style.transform = `rotateY(${d * CARD_ANGLE}rad)`
+      const shown = Math.abs(d) < 2.2
+      if (shownRef.current[index] !== shown) {
+        shownRef.current[index] = shown
+        el.style.visibility = shown ? "visible" : "hidden"
+      }
+      if (shown) el.style.transform = `rotateY(${d * CARD_ANGLE}rad)`
     })
   }
 
   // Lay out on mount and resize.
   useEffect(() => {
-    const onResize = () => layout(positionRef.current)
+    const onResize = () => {
+      measure()
+      layout(positionRef.current)
+      updateCorners(true)
+    }
     onResize()
     window.addEventListener("resize", onResize)
     return () => window.removeEventListener("resize", onResize)
-    // layout only touches refs.
+    // measure and layout only touch refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Corners round off below the middle of the screen and square up as the drum reaches
+  // it, like the page's other photos. The radius is stepped so the frame image is redrawn
+  // only a handful of times.
+  const radiusRef = useRef(-1)
+  const updateCorners = (force = false) => {
+    const stage = stageRef.current
+    if (!stage) return
+    const card = cardWidthRef.current
+    const height = card * CARD_ASPECT
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const { top, height: stageHeight } = stage.getBoundingClientRect()
+    const middle = window.innerHeight / 2
+    const progress = reduce
+      ? 0
+      : Math.max(0, Math.min(1, (top + stageHeight / 2 - middle) / middle))
+    const radius = Math.round(((height / 2) * progress) / 6) * 6
+    if (!force && radius === radiusRef.current) return
+    radiusRef.current = radius
+    stage.style.setProperty("--sauce-radius", `${radius}px`)
+    stage.style.setProperty("--sauce-frame", frameImage(card, height, radius))
+  }
+  useEffect(() => {
+    let frame = 0
+    const onScroll = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        updateCorners()
+      })
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      cancelAnimationFrame(frame)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -103,9 +173,7 @@ export function SauceCarousel() {
   }
   useEffect(() => () => cancelAnimationFrame(frameRef.current), [])
 
-  const cardWidth = () => stageRef.current?.style.getPropertyValue("--ring-w")
-    ? parseFloat(stageRef.current.style.getPropertyValue("--ring-w"))
-    : 400
+  const cardWidth = () => cardWidthRef.current
   const moveTo = (target: number) => {
     targetRef.current = target
     animate()
@@ -136,12 +204,22 @@ export function SauceCarousel() {
   }, [])
 
   // Dragging follows the pointer, and a flick carries on before it settles.
-  const drag = useRef<{ x: number; start: number; lastX: number; lastT: number; v: number } | null>(
-    null,
-  )
+  const drag = useRef<{
+    x: number
+    start: number
+    lastX: number
+    lastT: number
+    v: number
+  } | null>(null)
   const onPointerDown = (e: PointerEvent) => {
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { x: e.clientX, start: targetRef.current, lastX: e.clientX, lastT: e.timeStamp, v: 0 }
+    drag.current = {
+      x: e.clientX,
+      start: targetRef.current,
+      lastX: e.clientX,
+      lastT: e.timeStamp,
+      v: 0,
+    }
   }
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.current
@@ -163,7 +241,6 @@ export function SauceCarousel() {
 
   return (
     <section
-      ref={region}
       id="sauces"
       aria-labelledby="emporio-sauce-carousel-title"
       className="scroll-mt-16 overflow-hidden bg-cream py-16 text-ink md:py-24"
@@ -189,7 +266,6 @@ export function SauceCarousel() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        data-scroll-corners
         className="relative mt-8 cursor-grab touch-pan-y select-none active:cursor-grabbing [perspective-origin:50%_50%] md:mt-10"
       >
         <div ref={ringRef} className="absolute inset-0 [transform-style:preserve-3d]">
@@ -216,18 +292,23 @@ export function SauceCarousel() {
                   >
                     {/* The whole card, rounded and framed, shifted so this slice shows its part. */}
                     <div
-                      className="photo-frame relative h-full overflow-hidden bg-ink/25"
+                      className="relative h-full overflow-hidden bg-ink/25"
                       style={{
                         width: "var(--ring-w)",
                         marginLeft: `calc(var(--ring-w) * ${-slice / SLICES})`,
-                        borderRadius: "var(--scroll-corner-radius, 0px)",
+                        borderRadius: "var(--sauce-radius, 0px)",
                       }}
                     >
                       <img
                         src={images[index]}
                         alt=""
                         draggable={false}
+                        decoding="async"
                         className="h-full w-full max-w-none object-cover"
+                      />
+                      <div
+                        className="absolute inset-0 bg-size-[100%_100%]"
+                        style={{ backgroundImage: "var(--sauce-frame)" }}
                       />
                     </div>
                   </div>

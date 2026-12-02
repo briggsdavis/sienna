@@ -50,7 +50,10 @@ function sampleSections(menu: FloorId) {
 /** Hero photo for each menu page. */
 const MENU_HERO_IMAGES: Record<FloorId, { src: string; position?: string }> = {
   emporio: { src: unsplash("1515516969-d4008cc6241a", 2400, 80) },
-  mezzo: { src: "/images/mezzo/gemelli-vodka.webp", position: "object-[center_58%]" },
+  mezzo: {
+    src: "/images/mezzo/gemelli-vodka.webp",
+    position: "object-[center_58%]",
+  },
   tetto: { src: unsplash("1570560258879-af7f8e1447ac", 2400, 80) },
 }
 
@@ -139,42 +142,27 @@ function Menu({ restaurant }: { restaurant: FloorId }) {
 const MENU_ORDER: FloorId[] = ["emporio", "mezzo", "tetto"]
 
 /** Quiet arrows at the hero's edges to step to the previous or next floor's menu. */
-function MenuArrows({ restaurant }: { restaurant: FloorId }) {
+/** An arrow to the previous (-1) or next (1) floor's menu, sat beside the hero buttons. */
+function MenuArrow({ restaurant, direction }: { restaurant: FloorId; direction: 1 | -1 }) {
   const index = MENU_ORDER.indexOf(restaurant)
-  const links = [
-    {
-      floor: FLOORS[MENU_ORDER[(index + 2) % 3]],
-      side: "left-6 sm:left-16 lg:left-28",
-      label: "left-0",
-      icon: "ph-arrow-left",
-    },
-    {
-      floor: FLOORS[MENU_ORDER[(index + 1) % 3]],
-      side: "right-6 sm:right-16 lg:right-28",
-      icon: "ph-arrow-right",
-    },
-  ]
+  const floor = FLOORS[MENU_ORDER[(index + 3 + direction) % 3]]
   return (
-    <>
-      {links.map(({ floor, side, label, icon }) => (
-        <Link
-          key={floor.id}
-          to={floor.menuHref}
-          aria-label={`${floor.name} menu`}
-          className={`menu-arrow group absolute top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2 text-cream/60 transition-colors hover:text-cream ${side}`}
-        >
-          <span className="grid size-11 place-items-center rounded-full border border-cream/30 transition-colors group-hover:border-cream group-hover:bg-cream/10">
-            <i aria-hidden="true" className={`ph ${icon} text-lg`} />
-          </span>
-          {/* The name shows under the arrow on hover, clear of the title. */}
-          <span
-            className={`menu-arrow-label absolute top-full mt-2 ${label} font-serif text-2xs tracking-[0.25em] whitespace-nowrap uppercase`}
-          >
-            {floor.name} menu
-          </span>
-        </Link>
-      ))}
-    </>
+    <Link
+      to={floor.menuHref}
+      aria-label={`${floor.name} menu`}
+      className="menu-arrow group relative flex shrink-0 flex-col items-center"
+    >
+      <span className="grid size-11 place-items-center rounded-full bg-cream text-ink shadow-sm transition-colors group-hover:bg-sienna group-hover:text-cream">
+        <i
+          aria-hidden="true"
+          className={`ph ${direction < 0 ? "ph-arrow-left" : "ph-arrow-right"} text-lg`}
+        />
+      </span>
+      {/* The name shows under the arrow on hover. */}
+      <span className="menu-arrow-label absolute top-full mt-2 font-serif text-2xs tracking-[0.25em] whitespace-nowrap text-cream uppercase">
+        {floor.name} menu
+      </span>
+    </Link>
   )
 }
 
@@ -203,7 +191,6 @@ function MenuHero({
       viewportHeight={60}
       bottomPadding="pb-8"
     >
-      <MenuArrows restaurant={restaurant} />
       <div className="my-auto flex flex-col items-center gap-4 text-center text-cream">
         {/* Mezzo's menu leads with its name alone, at twice the size. */}
         {!mezzo && (
@@ -225,20 +212,24 @@ function MenuHero({
         >
           <WordReveal text={`${floor.name} Menu`} delay={0.2} step={0.1} />
         </h1>
-        <div className="mt-1 flex flex-wrap justify-center gap-3">
-          {showReserve && (
-            <ReserveLink restaurant={restaurant} className={cream}>
-              Reserve
-            </ReserveLink>
-          )}
-          {pickupUrl && (
-            <ExternalLink href={pickupUrl} className={cream}>
-              Order pickup
-            </ExternalLink>
-          )}
-          <Link to={floor.href} className={restaurantLink}>
-            View the Restaurant
-          </Link>
+        <div className="mt-1 flex items-center justify-center gap-3">
+          <MenuArrow restaurant={restaurant} direction={-1} />
+          <div className="flex flex-wrap justify-center gap-3">
+            {showReserve && (
+              <ReserveLink restaurant={restaurant} className={cream}>
+                Reserve
+              </ReserveLink>
+            )}
+            {pickupUrl && (
+              <ExternalLink href={pickupUrl} className={cream}>
+                Order pickup
+              </ExternalLink>
+            )}
+            <Link to={floor.href} className={restaurantLink}>
+              View the Restaurant
+            </Link>
+          </div>
+          <MenuArrow restaurant={restaurant} direction={1} />
         </div>
       </div>
     </PageHero>
