@@ -1623,3 +1623,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     animation: none;
   }
 }
+
+/* Emporio sauce strip: scrolls sideways without a visible scrollbar. */
+.sauce-strip {
+  scrollbar-width: none;
+}
+.sauce-strip::-webkit-scrollbar {
+  display: none;
+}
