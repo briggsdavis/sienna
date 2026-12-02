@@ -385,16 +385,16 @@
 }
 
 /* Emporio's sauce picker sits on the red card, so it flips to cream. */
-.emporio-sauces-card .emporio-sauce-picker button {
+:is(.emporio-sauces-card, .sauce-carousel-dark) .emporio-sauce-picker button {
   color: color-mix(in srgb, var(--color-cream) 75%, transparent);
 }
 
-.emporio-sauces-card .emporio-sauce-picker button:hover {
+:is(.emporio-sauces-card, .sauce-carousel-dark) .emporio-sauce-picker button:hover {
   border-color: var(--color-cream);
   color: var(--color-cream);
 }
 
-.emporio-sauces-card .emporio-sauce-picker button[aria-current="true"] {
+:is(.emporio-sauces-card, .sauce-carousel-dark) .emporio-sauce-picker button[aria-current="true"] {
   border-color: var(--color-cream);
   background: var(--color-cream);
   color: var(--color-sienna);

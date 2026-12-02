@@ -31,7 +31,7 @@ const COUNT = PICKS.length
 function frameImage(width: number, height: number, radius: number) {
   const w = Math.round(width)
   const h = Math.round(height)
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><filter id="r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.25" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter><rect x="1.75" y="1.75" width="${w - 3.5}" height="${h - 3.5}" rx="${Math.max(0, radius - 1.75)}" fill="none" stroke="#e03c31" stroke-width="2.5" filter="url(#r)"/></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><filter id="r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.25" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter><rect x="1.75" y="1.75" width="${w - 3.5}" height="${h - 3.5}" rx="${Math.max(0, radius - 1.75)}" fill="none" stroke="#faf4e6" stroke-width="2.5" filter="url(#r)"/></svg>`
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 }
 
@@ -243,7 +243,7 @@ export function SauceCarousel() {
     <section
       id="sauces"
       aria-labelledby="emporio-sauce-carousel-title"
-      className="scroll-mt-16 overflow-hidden bg-cream py-16 text-ink md:py-24"
+      className="sauce-carousel-dark scroll-mt-16 overflow-hidden bg-sienna-deep py-16 text-cream md:py-24"
     >
       <div className="site-container text-center">
         <h2 id="emporio-sauce-carousel-title" className="leading-none">
@@ -254,7 +254,7 @@ export function SauceCarousel() {
             <EText k="sauceCarousel.title" d="Choose a sauce" />
           </span>
         </h2>
-        <p className="mt-3 font-body text-lg text-ink-soft">
+        <p className="mt-3 font-body text-lg text-cream/75">
           <EText k="sauceCarousel.body" d="Made in-house, ladled over whatever you build." />
         </p>
       </div>
@@ -292,7 +292,7 @@ export function SauceCarousel() {
                   >
                     {/* The whole card, rounded and framed, shifted so this slice shows its part. */}
                     <div
-                      className="relative h-full overflow-hidden bg-ink/25"
+                      className="relative h-full overflow-hidden bg-ink/40"
                       style={{
                         width: "var(--ring-w)",
                         marginLeft: `calc(var(--ring-w) * ${-slice / SLICES})`,
@@ -323,19 +323,19 @@ export function SauceCarousel() {
         <div aria-live="polite" className="min-h-[7.5rem]">
           <h3
             key={sauce.name}
-            className="sauce-carousel-name font-display text-[clamp(2rem,4.5vw,3.75rem)] leading-none text-sienna"
+            className="sauce-carousel-name font-display text-[clamp(2rem,4.5vw,3.75rem)] leading-none text-cream"
           >
             <EText k={`sauceCarousel.${active}.name`} d={sauce.name} />
           </h3>
-          <p className="mt-2 font-body text-lg text-ink-soft">
+          <p className="mt-2 font-body text-lg text-cream/75">
             <EText k={`sauceCarousel.${active}.note`} d={sauce.note} />
           </p>
-          <p className="mt-2 inline-flex items-center gap-2 font-sans text-sm text-ink-soft">
+          <p className="mt-2 inline-flex items-center gap-2 font-sans text-sm text-cream/75">
             <span className="inline-flex gap-0.5" aria-hidden="true">
               {[1, 2, 3].map((level) => (
                 <i
                   key={level}
-                  className={`${level <= sauce.heat ? "ph-fill text-sienna" : "ph text-ink/25"} ph-flame`}
+                  className={`${level <= sauce.heat ? "ph-fill text-cream" : "ph text-cream/25"} ph-flame`}
                 />
               ))}
             </span>
@@ -348,7 +348,7 @@ export function SauceCarousel() {
             type="button"
             onClick={() => step(-1)}
             aria-label="Previous sauce"
-            className="grid size-11 place-items-center rounded-full border border-ink/25 text-ink transition-colors hover:border-sienna hover:bg-sienna hover:text-cream"
+            className="grid size-11 place-items-center rounded-full border border-cream/30 text-cream transition-colors hover:border-cream hover:bg-cream hover:text-sienna-deep"
           >
             <i aria-hidden="true" className="ph ph-arrow-left" />
           </button>
@@ -369,7 +369,7 @@ export function SauceCarousel() {
             type="button"
             onClick={() => step(1)}
             aria-label="Next sauce"
-            className="grid size-11 place-items-center rounded-full border border-ink/25 text-ink transition-colors hover:border-sienna hover:bg-sienna hover:text-cream"
+            className="grid size-11 place-items-center rounded-full border border-cream/30 text-cream transition-colors hover:border-cream hover:bg-cream hover:text-sienna-deep"
           >
             <i aria-hidden="true" className="ph ph-arrow-right" />
           </button>
