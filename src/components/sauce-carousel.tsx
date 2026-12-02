@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type PointerEvent } from "react"
 import { EImage, EText, useEditablePageContent, useEditMode } from "@/components/editable"
 import { SAUCES } from "@/content/emporio"
 import { useScrollCorners } from "@/hooks/use-scroll-corners"
@@ -15,67 +15,149 @@ const PICKS = [
   { sauce: SAUCES[6], image: unsplash("1520218508822-998633d997e6", 1200, 80) },
 ] as const
 
+// Curved carousel geometry, as on Mezzo's daily specials: cards sit on the outside of a
+// turning drum, cut into thin slices so each image bends with the curve.
+const CARD_GAP = 0.04
+const RADIUS = 2.25
+const PERSPECTIVE = 4
+const CARD_ASPECT = 0.75
+const SLICES = 16
+const CARD_ANGLE = (1 + CARD_GAP) / RADIUS
 const COUNT = PICKS.length
+
+function wrapOffset(offset: number) {
+  const d = ((offset % COUNT) + COUNT) % COUNT
+  return d > COUNT / 2 ? d - COUNT : d
+}
 const wrapIndex = (index: number) => ((index % COUNT) + COUNT) % COUNT
 
 /*
- * Emporio Step 4, "Choose a sauce": the sauces sit on a horizontal scroll strip that
- * snaps to each photo. Scroll, swipe, or use the arrows and numbers; the name and notes
- * swap with whichever sauce is centred. Photos round off and square up on page scroll.
+ * Emporio Step 4, "Choose a sauce": the sauces turn by on a curved carousel, stepped
+ * with the arrows, the numbers, a sideways scroll or a drag, and turn round forever. The name and notes swap with each sauce.
  */
 export function SauceCarousel() {
-  const stripRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const ringRef = useRef<HTMLDivElement>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
+  const positionRef = useRef(0)
   const [active, setActive] = useState(0)
   const content = useEditablePageContent()
-  const { editing } = useEditMode()
   const region = useScrollCorners<HTMLElement>(PICKS)
+  const { editing } = useEditMode()
   const images = PICKS.map(
     (pick, index) => content?.[`sauceCarousel.${index}.image`]?.image ?? pick.image,
   )
 
-  // Whichever card is nearest the strip's centre is the active sauce.
-  useEffect(() => {
-    const strip = stripRef.current
-    if (!strip) return
-    let frame = 0
-    const update = () => {
-      frame = 0
-      const centre = strip.scrollLeft + strip.clientWidth / 2
-      let best = 0
-      let bestDistance = Infinity
-      cardRefs.current.forEach((el, index) => {
-        if (!el) return
-        const distance = Math.abs(el.offsetLeft + el.offsetWidth / 2 - centre)
-        if (distance < bestDistance) {
-          bestDistance = distance
-          best = index
-        }
-      })
-      setActive(best)
-    }
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update)
-    }
-    strip.addEventListener("scroll", onScroll, { passive: true })
-    return () => {
-      strip.removeEventListener("scroll", onScroll)
-      if (frame) cancelAnimationFrame(frame)
-    }
-  }, [])
-
-  const goTo = (index: number) => {
-    const strip = stripRef.current
-    const el = cardRefs.current[index]
-    if (!strip || !el) return
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    strip.scrollTo({
-      left: el.offsetLeft + el.offsetWidth / 2 - strip.clientWidth / 2,
-      behavior: smooth ? "smooth" : "auto",
+  const layout = (position: number) => {
+    positionRef.current = position
+    const stage = stageRef.current
+    const ring = ringRef.current
+    if (!stage || !ring) return
+    const card = Math.min(stage.clientWidth * 0.5, window.innerHeight * 0.55)
+    const fade = Math.max(0, (stage.offsetWidth - card) / 2 - 4)
+    stage.style.height = `${card * CARD_ASPECT * 1.06}px`
+    stage.style.setProperty("--ring-w", `${card}px`)
+    stage.style.setProperty("--ring-r", `${card * RADIUS}px`)
+    stage.style.perspective = `${card * PERSPECTIVE}px`
+    stage.style.maskImage = `linear-gradient(to right, transparent, #000 ${fade}px, #000 calc(100% - ${fade}px), transparent)`
+    ring.style.transform = `translateZ(${-card * RADIUS}px)`
+    cardRefs.current.forEach((el, index) => {
+      if (!el) return
+      const d = wrapOffset(index - position)
+      el.style.visibility = Math.abs(d) < 2.2 ? "visible" : "hidden"
+      el.style.transform = `rotateY(${d * CARD_ANGLE}rad)`
     })
   }
 
-  const step = (direction: 1 | -1) => goTo(wrapIndex(active + direction))
+  // Lay out on mount and resize.
+  useEffect(() => {
+    const onResize = () => layout(positionRef.current)
+    onResize()
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+    // layout only touches refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // The drum eases toward a target position, which wheel, drag and buttons move.
+  // Positions are unbounded, so the drum turns forever in either direction.
+  const targetRef = useRef(0)
+  const frameRef = useRef(0)
+  const activeRef = useRef(0)
+  const animate = () => {
+    if (frameRef.current) return
+    const tick = () => {
+      const from = positionRef.current
+      const to = targetRef.current
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      const next = reduce || Math.abs(to - from) < 0.0005 ? to : from + (to - from) * 0.14
+      layout(next)
+      const index = wrapIndex(Math.round(next))
+      if (index !== activeRef.current) {
+        activeRef.current = index
+        setActive(index)
+      }
+      frameRef.current = next === to ? 0 : requestAnimationFrame(tick)
+    }
+    frameRef.current = requestAnimationFrame(tick)
+  }
+  useEffect(() => () => cancelAnimationFrame(frameRef.current), [])
+
+  const cardWidth = () => stageRef.current?.style.getPropertyValue("--ring-w")
+    ? parseFloat(stageRef.current.style.getPropertyValue("--ring-w"))
+    : 400
+  const moveTo = (target: number) => {
+    targetRef.current = target
+    animate()
+  }
+  const step = (direction: 1 | -1) => moveTo(Math.round(targetRef.current) + direction)
+  const goTo = (index: number) =>
+    moveTo(Math.round(targetRef.current) + wrapOffset(index - targetRef.current))
+
+  // Sideways wheel / trackpad turns the drum, then it settles on the nearest sauce.
+  useEffect(() => {
+    const stage = stageRef.current
+    if (!stage) return
+    let settle = 0
+    const onWheel = (e: WheelEvent) => {
+      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0
+      if (!dx) return
+      e.preventDefault()
+      moveTo(targetRef.current + dx / cardWidth())
+      clearTimeout(settle)
+      settle = window.setTimeout(() => moveTo(Math.round(targetRef.current)), 140)
+    }
+    stage.addEventListener("wheel", onWheel, { passive: false })
+    return () => {
+      stage.removeEventListener("wheel", onWheel)
+      clearTimeout(settle)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Dragging follows the pointer, and a flick carries on before it settles.
+  const drag = useRef<{ x: number; start: number; lastX: number; lastT: number; v: number } | null>(
+    null,
+  )
+  const onPointerDown = (e: PointerEvent) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { x: e.clientX, start: targetRef.current, lastX: e.clientX, lastT: e.timeStamp, v: 0 }
+  }
+  const onPointerMove = (e: PointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    const dt = Math.max(1, e.timeStamp - d.lastT)
+    d.v = (e.clientX - d.lastX) / dt
+    d.lastX = e.clientX
+    d.lastT = e.timeStamp
+    moveTo(d.start - (e.clientX - d.x) / cardWidth())
+  }
+  const onPointerUp = () => {
+    const d = drag.current
+    if (!d) return
+    drag.current = null
+    moveTo(Math.round(targetRef.current - (d.v * 180) / cardWidth()))
+  }
 
   const { sauce } = PICKS[active]
 
@@ -101,31 +183,59 @@ export function SauceCarousel() {
       </div>
 
       <div
-        ref={stripRef}
-        className="sauce-strip mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto px-[calc(50%-var(--sauce-w)/2)] pb-2 [--sauce-w:min(78vw,55vh)] md:[--sauce-w:min(50vw,55vh)] md:mt-10 md:gap-8"
+        ref={stageRef}
+        aria-hidden="true"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        data-scroll-corners
+        className="relative mt-8 cursor-grab touch-pan-y select-none active:cursor-grabbing [perspective-origin:50%_50%] md:mt-10"
       >
-        {PICKS.map((pick, index) => (
-          <div
-            key={pick.sauce.name}
-            ref={(el) => {
-              cardRefs.current[index] = el
-            }}
-            className="w-(--sauce-w) shrink-0 snap-center"
-          >
+        <div ref={ringRef} className="absolute inset-0 [transform-style:preserve-3d]">
+          {PICKS.map((pick, index) => (
             <div
-              data-scroll-corners
-              className="photo-frame relative aspect-[4/3] overflow-hidden bg-ink/25"
+              key={pick.sauce.name}
+              ref={(el) => {
+                cardRefs.current[index] = el
+              }}
+              className="absolute inset-0 [transform-style:preserve-3d]"
             >
-              <img
-                src={images[index]}
-                alt={pick.sauce.name}
-                draggable={false}
-                loading="lazy"
-                className="h-full w-full object-cover"
-              />
+              {Array.from({ length: SLICES }, (_, slice) => {
+                const along = (slice + 0.5) / SLICES - 0.5
+                return (
+                  <div
+                    key={slice}
+                    className="absolute top-1/2 left-1/2 overflow-hidden [backface-visibility:hidden]"
+                    style={{
+                      width: `calc(var(--ring-w) / ${SLICES} + 0.6px)`,
+                      height: `calc(var(--ring-w) * ${CARD_ASPECT})`,
+                      margin: `calc(var(--ring-w) * ${-CARD_ASPECT / 2}) 0 0 calc(var(--ring-w) / ${-2 * SLICES})`,
+                      transform: `rotateY(${along / RADIUS}rad) translateZ(var(--ring-r))`,
+                    }}
+                  >
+                    {/* The whole card, rounded and framed, shifted so this slice shows its part. */}
+                    <div
+                      className="photo-frame relative h-full overflow-hidden bg-ink/25"
+                      style={{
+                        width: "var(--ring-w)",
+                        marginLeft: `calc(var(--ring-w) * ${-slice / SLICES})`,
+                        borderRadius: "var(--scroll-corner-radius, 0px)",
+                      }}
+                    >
+                      <img
+                        src={images[index]}
+                        alt=""
+                        draggable={false}
+                        className="h-full w-full max-w-none object-cover"
+                      />
+                    </div>
+                  </div>
+                )
+              })}
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       <div className="site-container mt-6 flex flex-col items-center text-center md:mt-8">
