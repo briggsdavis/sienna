@@ -259,7 +259,7 @@ export function BuildingTour() {
                 <span className="uppercase">
                   <EText k="building.intro.line1" d="Three floors." />
                 </span>{" "}
-                <span className="font-script text-[1.22em] leading-none font-semibold text-sienna uppercase">
+                <span className="font-script text-[1.22em] leading-none font-semibold text-sienna">
                   <EText k="building.intro.line2" d="Three rooms." />
                 </span>{" "}
                 <span className="uppercase">

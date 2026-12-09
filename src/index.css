@@ -1653,3 +1653,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     animation: none;
   }
 }
+
+/* Estampa Script is always set in lower case, even inside uppercase headings. */
+.font-script {
+  text-transform: lowercase;
+}
