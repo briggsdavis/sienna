@@ -28,6 +28,7 @@ const PagesAdmin = named(() => import("@/admin/pages"), "PagesAdmin")
 const MarketingAdmin = named(() => import("@/admin/marketing"), "MarketingAdmin")
 const SubscribersAdmin = named(() => import("@/admin/subscribers"), "SubscribersAdmin")
 const SettingsAdmin = named(() => import("@/admin/settings"), "SettingsAdmin")
+const AccessAdmin = named(() => import("@/admin/access"), "AccessAdmin")
 
 export const router = createBrowserRouter([
   {
@@ -73,6 +74,7 @@ export const router = createBrowserRouter([
       { path: "marketing", element: <MarketingAdmin /> },
       { path: "subscribers", element: <SubscribersAdmin /> },
       { path: "settings", element: <SettingsAdmin /> },
+      { path: "access", element: <AccessAdmin /> },
     ],
   },
 ])

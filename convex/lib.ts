@@ -1,10 +1,10 @@
-import { getAuthUserId } from "@convex-dev/auth/server"
 import { HOUR, MINUTE, RateLimiter } from "@convex-dev/rate-limiter"
 import { Resend } from "@convex-dev/resend"
 import { ConvexError } from "convex/values"
 import { components } from "./_generated/api"
 import type { Doc, Id } from "./_generated/dataModel"
 import { env, type MutationCtx, type QueryCtx } from "./_generated/server"
+import { getAccess, requireAccess, roleForEmail } from "./access"
 
 export const rateLimiter = new RateLimiter(components.rateLimiter, {
   inquiryByEmail: { kind: "token bucket", rate: 3, period: 10 * MINUTE, capacity: 3 },
@@ -19,36 +19,16 @@ export function normalizeEmail(email: string) {
   return email.trim().toLowerCase()
 }
 
-function envAdminEmails() {
-  return (env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((email) => normalizeEmail(email))
-    .filter(Boolean)
-}
-
 export async function isAdminEmail(ctx: QueryCtx, email: string | undefined) {
-  if (!email) return false
-  const normalized = normalizeEmail(email)
-  if (envAdminEmails().includes(normalized)) return true
-  const row = await ctx.db
-    .query("admins")
-    .withIndex("by_email", (q) => q.eq("email", normalized))
-    .unique()
-  return row !== null
+  return (await roleForEmail(ctx, email)) !== null
 }
 
 export async function getAdmin(ctx: QueryCtx) {
-  const userId = await getAuthUserId(ctx)
-  if (!userId) return null
-  const user = await ctx.db.get("users", userId)
-  if (!user || !(await isAdminEmail(ctx, user.email))) return null
-  return user
+  return (await getAccess(ctx))?.user ?? null
 }
 
 export async function requireAdmin(ctx: QueryCtx) {
-  const admin = await getAdmin(ctx)
-  if (!admin) throw new ConvexError("Not authorized")
-  return admin
+  return (await requireAccess(ctx)).user
 }
 
 export async function resolveImage(

@@ -58,6 +58,14 @@ export default defineSchema({
 
   admins: defineTable({ email: v.string() }).index("by_email", ["email"]),
 
+  adminAccess: defineTable({
+    email: v.string(),
+    role: v.union(v.literal("super"), v.literal("admin")),
+    addedBy: v.string(),
+  })
+    .index("by_email", ["email"])
+    .index("by_addedBy", ["addedBy"]),
+
   settings: defineTable({
     key: v.literal("site"),
     notificationEmail: v.optional(v.string()),

@@ -23,7 +23,7 @@ const EditModeContext = createContext<EditMode>({
 })
 
 export function EditModeProvider({ children }: { children: ReactNode }) {
-  const me = useQuery(api.admins.me)
+  const me = useQuery(api.access.me)
   const [editing, setEditingState] = useState(() => localStorage.getItem("sm_edit") === "1")
   const isAdmin = !!me
 

@@ -4,10 +4,8 @@ import { useEffect, useState, type ReactNode } from "react"
 import {
   Button,
   Card,
-  confirmDelete,
   ErrorText,
   Field,
-  IconButton,
   Input,
   Loading,
   PageHeader,
@@ -188,8 +186,6 @@ function SettingsForm({
             label="Only count visits after a visitor accepts the analytics banner"
           />
         </Section>
-
-        <Admins />
       </div>
     </>
   )
@@ -256,63 +252,5 @@ function ReservationRow({
         </Field>
       </div>
     </div>
-  )
-}
-
-function Admins() {
-  const admins = useQuery(api.admins.list)
-  const add = useMutation(api.admins.add)
-  const remove = useMutation(api.admins.remove)
-  const [email, setEmail] = useState("")
-  const { busy, error, run } = useAsync()
-
-  return (
-    <Section
-      title="Admin users"
-      description="People who can sign in to this dashboard. New admins create their password at /admin with this email."
-    >
-      {admins === undefined ? (
-        <Loading />
-      ) : (
-        <ul className="divide-y divide-ink/5 rounded-lg border border-ink/10">
-          {admins.fromEnv.map((e) => (
-            <li key={e} className="flex items-center justify-between px-3 py-2 text-sm">
-              {e}
-              <span className="text-xs text-ink-soft">owner</span>
-            </li>
-          ))}
-          {admins.added.map((a) => (
-            <li key={a._id} className="flex items-center justify-between px-3 py-2 text-sm">
-              {a.email}
-              <IconButton
-                icon="ph-trash"
-                label="Remove admin"
-                onClick={() =>
-                  confirmDelete(`admin access for ${a.email}`) && run(() => remove({ id: a._id }))
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      <form
-        className="flex gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          if (await run(() => add({ email }))) setEmail("")
-        }}
-      >
-        <Input
-          type="email"
-          placeholder="name@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <Button type="submit" disabled={busy || !email}>
-          Add admin
-        </Button>
-      </form>
-      <ErrorText message={error} />
-    </Section>
   )
 }

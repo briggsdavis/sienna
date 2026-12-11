@@ -19,15 +19,21 @@ const NAV = [
   { to: "/admin/settings", label: "Settings", icon: "ph-gear-six" },
 ]
 
+const ACCESS_NAV = { to: "/admin/access", label: "Access", icon: "ph-users-three", end: false }
+
 export function AdminLayout() {
   const { isLoading, isAuthenticated } = useConvexAuth()
-  const me = useQuery(api.admins.me, isAuthenticated ? {} : "skip")
+  const me = useQuery(api.access.me, isAuthenticated ? {} : "skip")
   const { signOut } = useAuthActions()
   const [navOpen, setNavOpen] = useState(false)
   const { pathname } = useLocation()
   const counts = useQuery(api.inquiries.counts, me ? {} : "skip")
 
   useEffect(() => setNavOpen(false), [pathname])
+
+  useEffect(() => {
+    if (isAuthenticated && me === null) void signOut()
+  }, [isAuthenticated, me, signOut])
 
   if (isLoading || (isAuthenticated && me === undefined)) {
     return (
@@ -41,16 +47,8 @@ export function AdminLayout() {
 
   if (!me) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f3ee] p-6 font-sans">
-        <div className="max-w-sm rounded-xl bg-white p-8 text-center shadow-sm">
-          <h1 className="text-lg font-semibold">No admin access</h1>
-          <p className="mt-2 text-sm text-ink-soft">
-            This account isn't on the admin list. Ask an existing admin to add your email.
-          </p>
-          <Button className="mt-6" onClick={() => signOut()}>
-            Sign out
-          </Button>
-        </div>
+      <div className="min-h-screen bg-[#f6f3ee] font-sans">
+        <Loading />
       </div>
     )
   }
@@ -86,7 +84,7 @@ export function AdminLayout() {
             </div>
           </div>
           <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
-            {NAV.map((item) => (
+            {(me.role === "admin" ? NAV : [...NAV, ACCESS_NAV]).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
