@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   confirmDelete,
-  Empty,
   ErrorText,
   Field,
   fromImage,
@@ -14,29 +13,21 @@ import {
   Input,
   Loading,
   Modal,
-  PageHeader,
-  Tabs,
   Textarea,
   toImage,
   Toggle,
   useAsync,
   type ImageValue,
 } from "@/admin/ui"
-import { WEEKDAYS } from "@/lib/util"
+import { formatPrice, WEEKDAYS } from "@/lib/util"
 import { api } from "../../convex/_generated/api"
 import type { Doc } from "../../convex/_generated/dataModel"
 
 type Restaurant = Doc<"specials">["restaurant"]
 type Special = Doc<"specials"> & { image: string | null }
 
-const RESTAURANTS: { value: Restaurant; label: string }[] = [
-  { value: "tetto", label: "Il Tetto" },
-  { value: "mezzo", label: "Mezzo" },
-  { value: "emporio", label: "Emporio" },
-]
-
-export function SpecialsAdmin() {
-  const [restaurant, setRestaurant] = useState<Restaurant>("tetto")
+/** The daily specials block at the top of a restaurant's menu in the admin. */
+export function SpecialsCard({ restaurant }: { restaurant: Restaurant }) {
   const specials = useQuery(api.specials.listForAdmin, { restaurant })
   const [editing, setEditing] = useState<Special | "new" | null>(null)
   const setActive = useMutation(api.specials.setActive)
@@ -44,87 +35,91 @@ export function SpecialsAdmin() {
   const remove = useMutation(api.specials.remove)
 
   return (
-    <>
-      <PageHeader
-        title="Daily specials"
-        description="Specials show on each restaurant page for the days you pick, and on the home page for today."
-        actions={
-          <Button variant="primary" onClick={() => setEditing("new")}>
-            <i className="ph ph-plus" /> Add special
-          </Button>
-        }
-      />
-      <Tabs items={RESTAURANTS} value={restaurant} onChange={setRestaurant} />
+    <Card className="mb-5">
+      <div className="flex flex-wrap items-center gap-3 border-b border-ink/10 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold">Daily specials</div>
+          <div className="text-xs text-ink-soft">
+            Shown on the menu, on the restaurant page for their days, and on the home page for
+            today.
+          </div>
+        </div>
+        <Button size="sm" onClick={() => setEditing("new")}>
+          <i className="ph ph-plus" /> Special
+        </Button>
+      </div>
       {specials === undefined ? (
         <Loading />
       ) : specials.length === 0 ? (
-        <Empty>No specials for this restaurant yet.</Empty>
+        <p className="px-4 py-4 text-sm text-ink-soft">No specials yet.</p>
       ) : (
-        <Card>
-          <ul className="divide-y divide-ink/5">
-            {specials.map((special, index) => (
-              <li key={special._id} className="flex flex-wrap items-center gap-4 px-4 py-3">
-                {special.image ? (
-                  <img src={special.image} alt="" className="h-12 w-16 rounded-md object-cover" />
-                ) : (
-                  <div className="flex h-12 w-16 items-center justify-center rounded-md bg-ink/5">
-                    <i className="ph ph-star text-ink/30" />
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    {special.name}
-                    {special.price && <span className="text-ink-soft">{special.price}</span>}
-                    {!special.active && <Badge>Off</Badge>}
-                  </div>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {WEEKDAYS.map((day, d) => (
-                      <span
-                        key={day}
-                        className={`rounded px-1.5 py-0.5 text-[0.65rem] ${
-                          special.days.includes(d) ? "bg-sienna/10 text-sienna" : "text-ink/25"
-                        }`}
-                      >
-                        {day}
-                      </span>
-                    ))}
-                  </div>
+        <ul className="divide-y divide-ink/5">
+          {specials.map((special, index) => (
+            <li key={special._id} className="flex flex-wrap items-center gap-4 px-4 py-3">
+              {special.image ? (
+                <img src={special.image} alt="" className="h-12 w-16 rounded-md object-cover" />
+              ) : (
+                <div
+                  className="flex h-12 w-16 items-center justify-center rounded-md bg-amber-50"
+                  title="Needs a photo"
+                >
+                  <i className="ph ph-image text-amber-600" />
                 </div>
-                <Toggle
-                  checked={special.active}
-                  onChange={(active) => setActive({ id: special._id, active })}
-                  label="Active"
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  {special.name}
+                  {special.price && (
+                    <span className="text-ink-soft">{formatPrice(special.price)}</span>
+                  )}
+                  {!special.active && <Badge>Off</Badge>}
+                  {!special.image && <Badge tone="amber">Needs a photo</Badge>}
+                </div>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {WEEKDAYS.map((day, d) => (
+                    <span
+                      key={day}
+                      className={`rounded px-1.5 py-0.5 text-[0.65rem] ${
+                        special.days.includes(d) ? "bg-sienna/10 text-sienna" : "text-ink/25"
+                      }`}
+                    >
+                      {day}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <Toggle
+                checked={special.active}
+                onChange={(active) => setActive({ id: special._id, active })}
+                label="Active"
+              />
+              <div className="flex">
+                <IconButton
+                  icon="ph-arrow-up"
+                  label="Move up"
+                  disabled={index === 0}
+                  onClick={() => move({ id: special._id, direction: "up" })}
                 />
-                <div className="flex">
-                  <IconButton
-                    icon="ph-arrow-up"
-                    label="Move up"
-                    disabled={index === 0}
-                    onClick={() => move({ id: special._id, direction: "up" })}
-                  />
-                  <IconButton
-                    icon="ph-arrow-down"
-                    label="Move down"
-                    disabled={index === specials.length - 1}
-                    onClick={() => move({ id: special._id, direction: "down" })}
-                  />
-                  <IconButton
-                    icon="ph-pencil-simple"
-                    label="Edit"
-                    onClick={() => setEditing(special)}
-                  />
-                  <IconButton
-                    icon="ph-trash"
-                    label="Delete"
-                    onClick={() =>
-                      confirmDelete(`"${special.name}"`) && remove({ id: special._id })
-                    }
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
+                <IconButton
+                  icon="ph-arrow-down"
+                  label="Move down"
+                  disabled={index === specials.length - 1}
+                  onClick={() => move({ id: special._id, direction: "down" })}
+                />
+                <IconButton
+                  icon="ph-pencil-simple"
+                  label="Edit"
+                  onClick={() => setEditing(special)}
+                />
+                <IconButton
+                  icon="ph-trash"
+                  label="Delete"
+                  onClick={() => confirmDelete(`"${special.name}"`) && remove({ id: special._id })}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
       {editing && (
         <SpecialModal
@@ -133,7 +128,7 @@ export function SpecialsAdmin() {
           onClose={() => setEditing(null)}
         />
       )}
-    </>
+    </Card>
   )
 }
 
@@ -167,6 +162,9 @@ function SpecialModal({
   const save = async () => {
     if (!form.name.trim()) return setError("Add a name")
     if (form.days.length === 0) return setError("Pick at least one day")
+    if (!image.imageId && !image.imageUrl) {
+      return setError("Add a photo: it shows on the restaurant page")
+    }
     const fields = {
       name: form.name.trim(),
       desc: form.desc.trim() || undefined,
@@ -233,7 +231,7 @@ function SpecialModal({
           </Button>
         </div>
       </div>
-      <ImageField label="Image (optional)" value={image} onChange={setImage} />
+      <ImageField label="Photo (required)" value={image} onChange={setImage} />
       <Toggle
         checked={form.active}
         onChange={(active) => setForm({ ...form, active })}

@@ -10,6 +10,7 @@ import { ReservationPanel, ReserveLink } from "@/components/reserve"
 import { SectionBreak } from "@/components/section-break"
 import { Seo, restaurantJsonLd } from "@/components/seo"
 import { GALLERY_PHOTOS, HIGHLIGHTS, HOURS, MENU_SAMPLES, VALUES } from "@/content/mezzo"
+import { useFeatured } from "@/hooks/use-featured"
 import { useScrollCorners } from "@/hooks/use-scroll-corners"
 import { useScrollScale } from "@/hooks/use-scroll-scale"
 import { PAGE_SEO } from "@/lib/pages"
@@ -279,6 +280,7 @@ function Highlights() {
 
 function FeaturedDishes() {
   const dishesRef = useScrollScale<HTMLUListElement>()
+  const picked = useFeatured("mezzo")?.pageFeatured
 
   return (
     <section
@@ -308,29 +310,65 @@ function FeaturedDishes() {
           ref={dishesRef}
           className="grid grid-cols-2 gap-x-[0.8rem] gap-y-[1.6rem] sm:gap-x-[1.2rem] md:grid-cols-3 lg:grid-cols-5"
         >
-          {MENU_SAMPLES.map((dish, index) => (
-            <li key={dish.id} className="text-center">
-              <div
-                data-scroll-scale
-                className="aspect-[4/5]"
-                style={{ rotate: `${DISH_TILTS[index % DISH_TILTS.length]}deg` }}
-              >
-                <div className="relative h-full overflow-hidden bg-paper-deep shadow-[0_6px_14px_-6px_rgba(26,18,11,0.4)] motion-safe:[scale:var(--scroll-image-scale,1)]">
-                  <EImage k={`sampleMenu.${dish.id}.image`} d={dish.photo}>
-                    {(src) => (
-                      <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    )}
-                  </EImage>
-                </div>
-              </div>
-              <h3 className="mt-4 font-display text-xl leading-tight">
-                <EText k={`sampleMenu.${dish.id}.name`} d={dish.name} words />
-              </h3>
-              <p className="mx-auto mt-2 max-w-[16rem] font-body text-sm leading-relaxed text-ink-soft">
-                <EText k={`sampleMenu.${dish.id}.description`} d={dish.description} words={0.15} />
-              </p>
-            </li>
-          ))}
+          {picked?.length
+            ? picked.map((dish, index) => (
+                <li key={dish._id} className="text-center">
+                  <div
+                    data-scroll-scale
+                    className="aspect-[4/5]"
+                    style={{ rotate: `${DISH_TILTS[index % DISH_TILTS.length]}deg` }}
+                  >
+                    <div className="relative h-full overflow-hidden bg-paper-deep shadow-[0_6px_14px_-6px_rgba(26,18,11,0.4)] motion-safe:[scale:var(--scroll-image-scale,1)]">
+                      {dish.image && (
+                        <img
+                          src={dish.image}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                    </div>
+                  </div>
+                  <h3 className="mt-4 font-display text-xl leading-tight">{dish.name}</h3>
+                  {dish.desc && (
+                    <p className="mx-auto mt-2 max-w-[16rem] font-body text-sm leading-relaxed text-ink-soft">
+                      {dish.desc}
+                    </p>
+                  )}
+                </li>
+              ))
+            : MENU_SAMPLES.map((dish, index) => (
+                <li key={dish.id} className="text-center">
+                  <div
+                    data-scroll-scale
+                    className="aspect-[4/5]"
+                    style={{ rotate: `${DISH_TILTS[index % DISH_TILTS.length]}deg` }}
+                  >
+                    <div className="relative h-full overflow-hidden bg-paper-deep shadow-[0_6px_14px_-6px_rgba(26,18,11,0.4)] motion-safe:[scale:var(--scroll-image-scale,1)]">
+                      <EImage k={`sampleMenu.${dish.id}.image`} d={dish.photo}>
+                        {(src) => (
+                          <img
+                            src={src}
+                            alt=""
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        )}
+                      </EImage>
+                    </div>
+                  </div>
+                  <h3 className="mt-4 font-display text-xl leading-tight">
+                    <EText k={`sampleMenu.${dish.id}.name`} d={dish.name} words />
+                  </h3>
+                  <p className="mx-auto mt-2 max-w-[16rem] font-body text-sm leading-relaxed text-ink-soft">
+                    <EText
+                      k={`sampleMenu.${dish.id}.description`}
+                      d={dish.description}
+                      words={0.15}
+                    />
+                  </p>
+                </li>
+              ))}
         </ul>
       </div>
     </section>

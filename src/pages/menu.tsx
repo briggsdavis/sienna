@@ -1,5 +1,6 @@
 import { useQuery } from "convex/react"
 import { Link, useParams } from "react-router"
+import { EImage, PageContent } from "@/components/editable"
 import { ExternalLink } from "@/components/external-link"
 import { PageHero } from "@/components/hero"
 import {
@@ -15,6 +16,7 @@ import { Seo, restaurantJsonLd } from "@/components/seo"
 import { WordReveal } from "@/components/word-reveal"
 import { PAGE_SEO } from "@/lib/pages"
 import { FLOORS, unsplash, type FloorId } from "@/lib/site"
+import { formatPrice, WEEKDAYS_LONG } from "@/lib/util"
 import { NotFound } from "@/pages/not-found"
 import { api } from "../../convex/_generated/api"
 import { MENUS } from "../../convex/seedData"
@@ -91,51 +93,56 @@ function Menu({ restaurant }: { restaurant: FloorId }) {
   const pickupUrl = mezzo ? undefined : settings?.orderUrl
 
   return (
-    <div className={`type-${restaurant} min-h-screen ${t.page}`}>
-      <Seo path={floor.menuHref} {...PAGE_SEO[floor.menuHref]} jsonLd={JSON_LD[restaurant]} />
-      <MenuHero restaurant={restaurant} showReserve={showReserve} pickupUrl={pickupUrl} />
+    <PageContent page={`menu-${restaurant}`}>
+      <div className={`type-${restaurant} min-h-screen ${t.page}`}>
+        <Seo path={floor.menuHref} {...PAGE_SEO[floor.menuHref]} jsonLd={JSON_LD[restaurant]} />
+        <MenuHero restaurant={restaurant} showReserve={showReserve} pickupUrl={pickupUrl} />
 
-      {sections && sections.length > 0 && (
-        <nav
-          // Same colour as the first section, and it scrolls away with the page.
-          className={sectionTone(restaurant, 0, sections.length).navBg}
-          aria-label="Menu sections"
-        >
-          <div className="mx-auto max-w-[1400px] overflow-x-auto px-6 py-4 lg:px-12">
-            <SectionChips
-              restaurant={restaurant}
-              sections={sections}
-              onCream={!sectionTone(restaurant, 0, sections.length).dark}
-            />
-          </div>
-        </nav>
-      )}
+        {sections && sections.length > 0 && (
+          <nav
+            // Same colour as the first section, and it scrolls away with the page.
+            className={sectionTone(restaurant, 0, sections.length).navBg}
+            aria-label="Menu sections"
+          >
+            <div className="mx-auto max-w-[1400px] overflow-x-auto px-6 py-4 lg:px-12">
+              <SectionChips
+                restaurant={restaurant}
+                sections={sections}
+                onCream={!sectionTone(restaurant, 0, sections.length).dark}
+              />
+            </div>
+          </nav>
+        )}
 
-      <div>
-        {sections === undefined ? (
-          <div className="h-[60vh]" />
-        ) : sections.length === 0 ? (
-          <p className={`py-20 text-center font-body text-xl ${t.muted}`}>
-            The menu is being updated. Check back soon.
-          </p>
-        ) : (
-          <MenuSections restaurant={restaurant} sections={sections} />
-        )}
-        {mezzo && (
-          <SectionBreak
-            icon="wine"
-            className="mx-auto max-w-[1400px] px-6 pt-14 text-cream/80 md:pt-20 lg:px-12"
-          />
-        )}
-        <p className={`mx-auto max-w-[1400px] px-6 py-10 font-body text-sm lg:px-12 ${t.muted}`}>
-          {mezzo ? (
-            <WordReveal text="Menu and prices change with the season. Please let your server know about any allergies." />
+        <div>
+          {sections === undefined ? (
+            <div className="h-[60vh]" />
+          ) : sections.length === 0 ? (
+            <p className={`py-20 text-center font-body text-xl ${t.muted}`}>
+              The menu is being updated. Check back soon.
+            </p>
           ) : (
-            "Menu and prices change with the season. Please let your server know about any allergies."
+            <>
+              <MenuSpecials restaurant={restaurant} />
+              <MenuSections restaurant={restaurant} sections={sections} />
+            </>
           )}
-        </p>
+          {mezzo && (
+            <SectionBreak
+              icon="wine"
+              className="mx-auto max-w-[1400px] px-6 pt-14 text-cream/80 md:pt-20 lg:px-12"
+            />
+          )}
+          <p className={`mx-auto max-w-[1400px] px-6 py-10 font-body text-sm lg:px-12 ${t.muted}`}>
+            {mezzo ? (
+              <WordReveal text="Menu and prices change with the season. Please let your server know about any allergies." />
+            ) : (
+              "Menu and prices change with the season. Please let your server know about any allergies."
+            )}
+          </p>
+        </div>
       </div>
-    </div>
+    </PageContent>
   )
 }
 
@@ -185,53 +192,112 @@ function MenuHero({
   // View the Restaurant: cream on Mezzo, red on Emporio and Il Tetto.
   const restaurantLink = mezzo ? cream : "btn-lift bg-sienna text-cream hover:bg-ink"
   return (
-    <PageHero
-      image={{ src: image.src, alt: "", className: image.position ?? "" }}
-      overlay={<div className="absolute inset-0 bg-linear-to-t from-ink/90 via-ink/50 to-ink/25" />}
-      viewportHeight={60}
-      bottomPadding="pb-8"
-    >
-      <div className="my-auto flex flex-col items-center gap-4 text-center text-cream">
-        {/* Mezzo's menu leads with its name alone, at twice the size. */}
-        {!mezzo && (
-          <Link to={floor.href} aria-label={`${floor.name} home`} className="block">
-            <img
-              src={floor.logo}
-              alt=""
-              className="h-[clamp(2.75rem,7svh,4.5rem)] w-auto max-w-[55vw] object-contain brightness-0 invert transition-opacity hover:opacity-80"
-            />
-          </Link>
-        )}
-        <h1
-          className={`text-hero-shadow font-display leading-none ${
-            // Mouse Deco's word space is wide, so Mezzo's title tightens it.
-            mezzo
-              ? "text-[clamp(3.4rem,8.25vw,7.1rem)] [word-spacing:-0.18em]"
-              : "text-[clamp(2.25rem,5.5vw,4.75rem)]"
-          }`}
+    <EImage k="hero.image" d={image.src}>
+      {(src) => (
+        <PageHero
+          image={{ src, alt: "", className: src === image.src ? (image.position ?? "") : "" }}
+          overlay={
+            <div className="absolute inset-0 bg-linear-to-t from-ink/90 via-ink/50 to-ink/25" />
+          }
+          viewportHeight={60}
+          bottomPadding="pb-8"
         >
-          <WordReveal text={`${floor.name} Menu`} delay={0.2} step={0.1} />
-        </h1>
-        <div className="mt-1 flex items-center justify-center gap-3">
-          <MenuArrow restaurant={restaurant} direction={-1} />
-          <div className="flex flex-wrap justify-center gap-3">
-            {showReserve && (
-              <ReserveLink restaurant={restaurant} className={cream}>
-                Reserve
-              </ReserveLink>
+          <div className="my-auto flex flex-col items-center gap-4 text-center text-cream">
+            {/* Mezzo's menu leads with its name alone, at twice the size. */}
+            {!mezzo && (
+              <Link to={floor.href} aria-label={`${floor.name} home`} className="block">
+                <img
+                  src={floor.logo}
+                  alt=""
+                  className="h-[clamp(2.75rem,7svh,4.5rem)] w-auto max-w-[55vw] object-contain brightness-0 invert transition-opacity hover:opacity-80"
+                />
+              </Link>
             )}
-            {pickupUrl && (
-              <ExternalLink href={pickupUrl} className={cream}>
-                Order pickup
-              </ExternalLink>
-            )}
-            <Link to={floor.href} className={restaurantLink}>
-              View the Restaurant
-            </Link>
+            <h1
+              className={`text-hero-shadow font-display leading-none ${
+                // Mouse Deco's word space is wide, so Mezzo's title tightens it.
+                mezzo
+                  ? "text-[clamp(3.4rem,8.25vw,7.1rem)] [word-spacing:-0.18em]"
+                  : "text-[clamp(2.25rem,5.5vw,4.75rem)]"
+              }`}
+            >
+              <WordReveal text={`${floor.name} Menu`} delay={0.2} step={0.1} />
+            </h1>
+            <div className="mt-1 flex items-center justify-center gap-3">
+              <MenuArrow restaurant={restaurant} direction={-1} />
+              <div className="flex flex-wrap justify-center gap-3">
+                {showReserve && (
+                  <ReserveLink restaurant={restaurant} className={cream}>
+                    Reserve
+                  </ReserveLink>
+                )}
+                {pickupUrl && (
+                  <ExternalLink href={pickupUrl} className={cream}>
+                    Order pickup
+                  </ExternalLink>
+                )}
+                <Link to={floor.href} className={restaurantLink}>
+                  View the Restaurant
+                </Link>
+              </div>
+              <MenuArrow restaurant={restaurant} direction={1} />
+            </div>
           </div>
-          <MenuArrow restaurant={restaurant} direction={1} />
-        </div>
-      </div>
-    </PageHero>
+        </PageHero>
+      )}
+    </EImage>
+  )
+}
+
+/** The restaurant's daily specials, at the top of its menu, each with its days. */
+function MenuSpecials({ restaurant }: { restaurant: FloorId }) {
+  const specials = useQuery(api.specials.list, { restaurant })
+  const t = MENU_THEMES[restaurant]
+  if (!specials?.length) return null
+  const today = new Date().getDay()
+  return (
+    <section
+      id="daily-specials"
+      className="mx-auto max-w-[1400px] scroll-mt-20 px-6 py-14 lg:px-12"
+    >
+      <h2 className={`font-display text-[clamp(2rem,4vw,3.5rem)] leading-none ${t.accent}`}>
+        Daily Specials
+      </h2>
+      <ul className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        {specials.map((special) => (
+          <li key={special._id}>
+            {special.image && (
+              <div className="aspect-[4/3] overflow-hidden">
+                <img
+                  src={special.image}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            )}
+            <div className="mt-4 flex items-baseline justify-between gap-4">
+              <h3 className="font-display text-2xl leading-tight">{special.name}</h3>
+              {special.price && (
+                <span className={`font-serif text-lg tabular-nums ${t.price}`}>
+                  {formatPrice(special.price)}
+                </span>
+              )}
+            </div>
+            <p className={`mt-1 font-body text-xs tracking-wide uppercase ${t.muted}`}>
+              {special.days.length === 7
+                ? "Every day"
+                : [...special.days]
+                    .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+                    .map((d) => (d === today ? `${WEEKDAYS_LONG[d]} (today)` : WEEKDAYS_LONG[d]))
+                    .join(" · ")}
+            </p>
+            {special.desc && (
+              <p className={`mt-2 font-body text-sm leading-relaxed ${t.muted}`}>{special.desc}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

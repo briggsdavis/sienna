@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router"
+import { SpecialsCard } from "@/admin/specials"
 import {
   Badge,
   Button,
@@ -25,7 +26,7 @@ import {
   type ImageValue,
 } from "@/admin/ui"
 import type { MenuSection } from "@/components/menu-view"
-import { money } from "@/lib/util"
+import { errorMessage, money } from "@/lib/util"
 import { api } from "../../convex/_generated/api"
 import type { Doc, Id } from "../../convex/_generated/dataModel"
 
@@ -59,6 +60,7 @@ export function MenusAdmin() {
   const setFlags = useMutation(api.menus.setItemFlags)
   const deleteItem = useMutation(api.menus.deleteItem)
   const catering = menu === "catering"
+  const allItems = sections?.flatMap((section) => section.items) ?? []
 
   return (
     <>
@@ -86,6 +88,7 @@ export function MenusAdmin() {
         }
       />
       <Tabs items={MENUS} value={menu} onChange={(value) => navigate(`/admin/menus/${value}`)} />
+      {!catering && <SpecialsCard restaurant={menu} />}
 
       {sections === undefined ? (
         <Loading />
@@ -151,10 +154,22 @@ export function MenusAdmin() {
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2 text-sm">
+                          {item.placements?.includes("homeFeatured") && (
+                            <i
+                              className="ph-fill ph-star text-amber-500"
+                              title="Featured dish on the home page"
+                            />
+                          )}
                           <span className="font-medium">{item.name}</span>
                           {item.flag && <Badge>{item.flag}</Badge>}
                           {!item.available && <Badge tone="amber">Unavailable</Badge>}
                           {item.hidden && <Badge>Hidden</Badge>}
+                          {item.placements?.includes("homeFloor") && (
+                            <Badge tone="green">Home section</Badge>
+                          )}
+                          {item.placements?.includes("pageFeatured") && (
+                            <Badge tone="green">Mezzo page</Badge>
+                          )}
                         </div>
                         {item.desc && (
                           <div className="truncate text-xs text-ink-soft">{item.desc}</div>
@@ -202,6 +217,7 @@ export function MenusAdmin() {
                             confirmDelete(`"${item.name}"`) && deleteItem({ id: item._id })
                           }
                         />
+                        {!catering && <PlacementMenu menu={menu} item={item} items={allItems} />}
                       </div>
                     </li>
                   ))}
@@ -229,6 +245,113 @@ export function MenusAdmin() {
         />
       )}
     </>
+  )
+}
+
+type Placement = NonNullable<Doc<"menuItems">["placements"]>[number]
+
+const PLACEMENTS: { value: Placement; label: string; hint: string; mezzoOnly?: boolean }[] = [
+  {
+    value: "homeFeatured",
+    label: "Featured dish on the home page",
+    hint: "One per restaurant, in the Featured Dishes row. Shows a star.",
+  },
+  {
+    value: "homeFloor",
+    label: "Home page restaurant section",
+    hint: "Up to 3 dishes listed beside this restaurant on the home page.",
+  },
+  {
+    value: "pageFeatured",
+    label: "Featured on the Mezzo page",
+    hint: "Up to 5 dishes in the Featured dishes block on the Mezzo page.",
+    mezzoOnly: true,
+  },
+]
+
+/** The ⋯ menu on a menu item: choose where else on the site the dish is featured. */
+function PlacementMenu({ menu, item, items }: { menu: MenuKey; item: Item; items: Item[] }) {
+  const [open, setOpen] = useState(false)
+  const [error, setError] = useState("")
+  const ref = useRef<HTMLDivElement>(null)
+  const setPlacement = useMutation(api.menus.setPlacement)
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
+    document.addEventListener("pointerdown", close)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("pointerdown", close)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [open])
+
+  const options = PLACEMENTS.filter((p) => !p.mezzoOnly || menu === "mezzo")
+  const holders = (p: Placement) =>
+    items.filter((other) => other._id !== item._id && other.placements?.includes(p))
+
+  return (
+    <div ref={ref} className="relative">
+      <IconButton
+        icon="ph-dots-three"
+        label="Feature this dish"
+        onClick={() => {
+          setError("")
+          setOpen(!open)
+        }}
+      />
+      {open && (
+        <div className="absolute top-full right-0 z-30 mt-1 w-80 rounded-xl border border-ink/10 bg-white p-2 text-left shadow-xl">
+          <div className="px-2 pt-1 pb-2 text-xs font-medium text-ink-soft">Feature this dish</div>
+          {options.map((p) => {
+            const on = item.placements?.includes(p.value) ?? false
+            const taken = holders(p.value)
+            return (
+              <label
+                key={p.value}
+                className="flex cursor-pointer gap-3 rounded-lg px-2 py-2 hover:bg-ink/5"
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  className="mt-0.5 accent-sienna"
+                  onChange={async (e) => {
+                    setError("")
+                    try {
+                      await setPlacement({ id: item._id, placement: p.value, on: e.target.checked })
+                    } catch (err) {
+                      setError(errorMessage(err))
+                    }
+                  }}
+                />
+                <span className="min-w-0 text-sm">
+                  <span className="block font-medium">{p.label}</span>
+                  <span className="block text-xs text-ink-soft">{p.hint}</span>
+                  {!on && p.value === "homeFeatured" && taken[0] && (
+                    <span className="block text-xs text-amber-700">Replaces {taken[0].name}</span>
+                  )}
+                  {p.value !== "homeFeatured" && taken.length > 0 && (
+                    <span className="block text-xs text-ink-soft">
+                      Also picked: {taken.map((t) => t.name).join(", ")}
+                    </span>
+                  )}
+                </span>
+              </label>
+            )
+          })}
+          {!item.image && (
+            <p className="px-2 pt-1 pb-1 text-xs text-ink-soft">
+              Tip: add a photo to this item so it looks right where it's featured.
+            </p>
+          )}
+          <ErrorText message={error} />
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -549,6 +672,13 @@ function ItemModal({
           <Field label="Tag" hint="Small label, e.g. house favorite, local">
             <Input value={form.flag} onChange={(e) => set({ flag: e.target.value })} />
           </Field>
+          <div className="sm:col-span-2">
+            <ImageField
+              label="Photo (optional): used where the dish is featured"
+              value={image}
+              onChange={setImage}
+            />
+          </div>
         </div>
       )}
       <div className="flex gap-6">

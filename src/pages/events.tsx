@@ -1,6 +1,7 @@
 import { useMutation } from "convex/react"
 import { useState, type FormEvent } from "react"
 import { Link } from "react-router"
+import { EImage, PageContent } from "@/components/editable"
 import { EventsCalendar } from "@/components/events-calendar"
 import { FadeIn } from "@/components/fade-in"
 import { FloorPicker } from "@/components/floor-picker"
@@ -25,41 +26,47 @@ import { api } from "../../convex/_generated/api"
 
 export function Events() {
   return (
-    <div className="relative">
-      <Seo path="/events" {...PAGE_SEO["/events"]} />
-      <Hero />
-      <Calendar />
-      <Venues />
-      <Inquiry />
-      <ClosingStrip />
-    </div>
+    <PageContent page="events">
+      <div className="relative">
+        <Seo path="/events" {...PAGE_SEO["/events"]} />
+        <Hero />
+        <Calendar />
+        <Venues />
+        <Inquiry />
+        <ClosingStrip />
+      </div>
+    </PageContent>
   )
 }
 
 function Hero() {
   return (
-    <PageHero
-      image={{
-        src: unsplash("1519671482749-fd09be7ccebf", 2400, 80),
-        alt: "A long candlelit table set for a private event at Sienna Mercato",
-        className: "opacity-85",
-      }}
-      overlay={<div className="absolute inset-0 bg-black/58" />}
-      viewportHeight={60}
-    >
-      <HeroLogos arch floors={["emporio", "mezzo", "tetto"]} />
-      <HeroIntro center title={<span className="uppercase">Events</span>} />
-      <div
-        className="rise mt-8 flex flex-wrap items-center justify-center gap-3"
-        style={{ animationDelay: "0.62s" }}
-      >
-        <a href="#inquire" className="btn-lift group bg-sienna text-cream hover:bg-ink">
-          <i className="ph ph-envelope text-sm" />
-          Private event inquiry
-          <i className="ph ph-arrow-down text-xs transition-transform group-hover:translate-y-0.5" />
-        </a>
-      </div>
-    </PageHero>
+    <EImage k="hero.image" d={unsplash("1519671482749-fd09be7ccebf", 2400, 80)}>
+      {(src) => (
+        <PageHero
+          image={{
+            src,
+            alt: "A long candlelit table set for a private event at Sienna Mercato",
+            className: "opacity-85",
+          }}
+          overlay={<div className="absolute inset-0 bg-black/58" />}
+          viewportHeight={60}
+        >
+          <HeroLogos arch floors={["emporio", "mezzo", "tetto"]} />
+          <HeroIntro center title={<span className="uppercase">Events</span>} />
+          <div
+            className="rise mt-8 flex flex-wrap items-center justify-center gap-3"
+            style={{ animationDelay: "0.62s" }}
+          >
+            <a href="#inquire" className="btn-lift group bg-sienna text-cream hover:bg-ink">
+              <i className="ph ph-envelope text-sm" />
+              Private event inquiry
+              <i className="ph ph-arrow-down text-xs transition-transform group-hover:translate-y-0.5" />
+            </a>
+          </div>
+        </PageHero>
+      )}
+    </EImage>
   )
 }
 

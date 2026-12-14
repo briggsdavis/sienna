@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
 import { mutation, query, type QueryCtx } from "./_generated/server"
 import { requireAdmin, resolveImage, swapOrder } from "./lib"
-import { menuKey, priceOption } from "./schema"
+import { menuKey, placement, priceOption, restaurant } from "./schema"
 
 async function loadMenu(ctx: QueryCtx, menu: Doc<"menuSections">["menu"], includeHidden: boolean) {
   const sections = await ctx.db
@@ -201,5 +201,82 @@ export const moveItem = mutation({
       .first()
     await swapOrder(ctx, "menuItems", item, neighbor)
     return null
+  },
+})
+
+/** How many dishes each placement holds per restaurant. */
+const PLACEMENT_LIMITS = { homeFeatured: 1, homeFloor: 3, pageFeatured: 5 } as const
+const PLACEMENT_NAMES = {
+  homeFeatured: "the home page featured dish",
+  homeFloor: "the home page restaurant section",
+  pageFeatured: "the restaurant page featured dishes",
+} as const
+
+/**
+ * Turn a placement on or off for one item. The home page featured dish is one per
+ * restaurant, so picking a new one replaces the old; the others have a limit.
+ */
+export const setPlacement = mutation({
+  args: { id: v.id("menuItems"), placement, on: v.boolean() },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx)
+    const item = await ctx.db.get("menuItems", args.id)
+    if (!item) throw new ConvexError("Item not found")
+    if (item.menu === "catering") throw new ConvexError("Catering items can't be featured")
+    if (args.placement === "pageFeatured" && item.menu !== "mezzo") {
+      throw new ConvexError("Only Mezzo's page has a featured dishes block")
+    }
+    const current = item.placements ?? []
+    if (!args.on) {
+      await ctx.db.patch("menuItems", item._id, {
+        placements: current.filter((p) => p !== args.placement),
+      })
+      return null
+    }
+    if (current.includes(args.placement)) return null
+    const others = (
+      await ctx.db
+        .query("menuItems")
+        .withIndex("by_menu", (q) => q.eq("menu", item.menu))
+        .take(1000)
+    ).filter((other) => other._id !== item._id && other.placements?.includes(args.placement))
+    const limit = PLACEMENT_LIMITS[args.placement]
+    if (limit === 1) {
+      for (const other of others) {
+        await ctx.db.patch("menuItems", other._id, {
+          placements: other.placements?.filter((p) => p !== args.placement),
+        })
+      }
+    } else if (others.length >= limit) {
+      throw new ConvexError(
+        `${PLACEMENT_NAMES[args.placement]} already has ${limit} dishes. Take one off first.`,
+      )
+    }
+    await ctx.db.patch("menuItems", item._id, { placements: [...current, args.placement] })
+    return null
+  },
+})
+
+/** The dishes picked for each placement on one restaurant's menu, in menu order. */
+export const featured = query({
+  args: { restaurant },
+  handler: async (ctx, args) => {
+    const sections = await loadMenu(ctx, args.restaurant, false)
+    const items = sections.flatMap((section) => section.items)
+    const pick = (p: "homeFeatured" | "homeFloor" | "pageFeatured") =>
+      items
+        .filter((item) => item.placements?.includes(p))
+        .map((item) => ({
+          _id: item._id,
+          name: item.name,
+          desc: item.desc,
+          price: item.price,
+          image: item.image,
+        }))
+    return {
+      homeFeatured: pick("homeFeatured")[0] ?? null,
+      homeFloor: pick("homeFloor"),
+      pageFeatured: pick("pageFeatured"),
+    }
   },
 })

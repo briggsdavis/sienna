@@ -11,6 +11,17 @@ export const menuKey = v.union(
   v.literal("catering"),
 )
 
+/**
+ * Where a menu item is featured outside its menu: the one dish on the home page's
+ * Featured Dishes row, the three dishes in its floor's home-page section, and
+ * (Mezzo only) the Featured dishes block on the restaurant page.
+ */
+export const placement = v.union(
+  v.literal("homeFeatured"),
+  v.literal("homeFloor"),
+  v.literal("pageFeatured"),
+)
+
 export const inquiryStatus = v.union(v.literal("new"), v.literal("reviewed"), v.literal("archived"))
 
 export const priceOption = v.object({ label: v.string(), price: v.number() })
@@ -103,6 +114,7 @@ export default defineSchema({
     kitchen: v.optional(v.union(v.literal("emporio"), v.literal("mezzo"))),
     // Labels hung from the top of the dish photo, e.g. "Bestseller".
     stickers: v.optional(v.array(v.string())),
+    placements: v.optional(v.array(placement)),
     available: v.boolean(),
     hidden: v.boolean(),
     order: v.number(),

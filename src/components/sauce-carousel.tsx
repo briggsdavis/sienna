@@ -250,7 +250,7 @@ export function SauceCarousel() {
           <span className="block font-display text-[clamp(1.5rem,2.6vw,2.25rem)] tracking-wide uppercase">
             <EText k="sauceCarousel.step" d="Step 4" />
           </span>
-          <span className="mt-2 block font-ultra text-[clamp(2.4rem,calc(6vw*var(--site-type-scale)),5rem)] leading-[1.02] uppercase text-crimson">
+          <span className="mt-2 block font-ultra text-[clamp(2.4rem,calc(6vw*var(--site-type-scale)),5rem)] leading-[1.02] text-crimson uppercase">
             <EText k="sauceCarousel.title" d="Choose a sauce" />
           </span>
         </h2>
@@ -266,7 +266,7 @@ export function SauceCarousel() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="relative mt-8 cursor-grab touch-pan-y select-none active:cursor-grabbing [perspective-origin:50%_50%] md:mt-10"
+        className="relative mt-8 cursor-grab touch-pan-y select-none [perspective-origin:50%_50%] active:cursor-grabbing md:mt-10"
       >
         <div ref={ringRef} className="absolute inset-0 [transform-style:preserve-3d]">
           {PICKS.map((pick, index) => (

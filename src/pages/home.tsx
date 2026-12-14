@@ -18,10 +18,11 @@ import { Seo, restaurantJsonLd } from "@/components/seo"
 import { UpcomingEvents } from "@/components/upcoming-events"
 import { Wordmark } from "@/components/wordmark"
 import { FEATURED_DISHES, FLOOR_HOURS } from "@/content/home"
+import { useFeatured } from "@/hooks/use-featured"
 import { useScrollCorners } from "@/hooks/use-scroll-corners"
 import { PAGE_SEO } from "@/lib/pages"
 import { FLOORS, PHONE, unsplash } from "@/lib/site"
-import { isInternal } from "@/lib/util"
+import { formatPrice, isInternal } from "@/lib/util"
 
 const JSON_LD = {
   ...restaurantJsonLd({ name: "Sienna Mercato", path: "/", reservations: true }),
@@ -146,6 +147,15 @@ function OversizedWordmark() {
 
 function FeaturedDishes() {
   const region = useScrollCorners<HTMLElement>(FEATURED_DISHES)
+  // A dish starred in the menu admin replaces the placeholder for its restaurant.
+  const emporio = useFeatured("emporio")
+  const mezzo = useFeatured("mezzo")
+  const tetto = useFeatured("tetto")
+  const picks = {
+    emporio: emporio?.homeFeatured,
+    mezzo: mezzo?.homeFeatured,
+    tetto: tetto?.homeFeatured,
+  }
   const gridRef = useRef<HTMLDivElement>(null)
   const firstPhotoRef = useRef<HTMLDivElement>(null)
 
@@ -212,6 +222,7 @@ function FeaturedDishes() {
         <div ref={gridRef} className="featured-dishes-grid grid gap-x-8 gap-y-10 md:grid-cols-3">
           {FEATURED_DISHES.map((dish, index) => {
             const floor = FLOORS[dish.floor]
+            const pick = picks[dish.floor]
             return (
               <article key={floor.id} className="dish-card flex flex-col">
                 <div
@@ -219,23 +230,38 @@ function FeaturedDishes() {
                   data-scroll-corners
                   className="photo-frame relative aspect-square overflow-hidden bg-paper-deep shadow-[0_18px_40px_-14px_rgba(26,18,11,0.45)]"
                 >
-                  <EImage k={`${dish.contentKey}.image`} d={dish.image}>
-                    {(src) => (
+                  {pick ? (
+                    pick.image && (
                       <img
-                        src={src}
-                        alt={dish.name}
+                        src={pick.image}
+                        alt={pick.name}
                         loading="lazy"
                         className="dish-img h-full w-full object-cover"
                       />
-                    )}
-                  </EImage>
+                    )
+                  ) : (
+                    <EImage k={`${dish.contentKey}.image`} d={dish.image}>
+                      {(src) => (
+                        <img
+                          src={src}
+                          alt={dish.name}
+                          loading="lazy"
+                          className="dish-img h-full w-full object-cover"
+                        />
+                      )}
+                    </EImage>
+                  )}
                 </div>
                 <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <h3 className="font-display text-2xl leading-tight text-sienna lg:text-3xl">
-                    <EText k={`${dish.contentKey}.name`} d={dish.name} />
+                    {pick ? pick.name : <EText k={`${dish.contentKey}.name`} d={dish.name} />}
                   </h3>
                   <span className="font-serif text-lg text-sienna tabular-nums">
-                    <EText k={`${dish.contentKey}.price`} d={`$${dish.price}`} />
+                    {pick ? (
+                      formatPrice(pick.price)
+                    ) : (
+                      <EText k={`${dish.contentKey}.price`} d={`$${dish.price}`} />
+                    )}
                   </span>
                 </div>
                 <div className="mt-3 flex items-center gap-3 text-ink-soft">

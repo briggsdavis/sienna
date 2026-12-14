@@ -3,7 +3,9 @@ import { Link } from "react-router"
 import { EText } from "@/components/editable"
 import { Wordmark } from "@/components/wordmark"
 import { HOME_FLOORS } from "@/content/home"
+import { useFeatured } from "@/hooks/use-featured"
 import { FLOOR_SHAPES, VIEW_H, VIEW_W, WASH_EDGE } from "@/lib/building-floors"
+import { formatPrice } from "@/lib/util"
 
 /** Each restaurant's own type, as on its page (see .type-* in index.css). */
 const FLOOR_TYPE: Record<string, string> = {
@@ -42,6 +44,10 @@ const ease = (t: number) => t * t * (3 - 2 * t)
 
 export function BuildingTour() {
   const sectionRef = useRef<HTMLElement>(null)
+  const emporio = useFeatured("emporio")?.homeFloor
+  const mezzo = useFeatured("mezzo")?.homeFloor
+  const tetto = useFeatured("tetto")?.homeFloor
+  const picks: Record<string, typeof emporio> = { emporio, mezzo, tetto }
   const panelRef = useRef<HTMLDivElement>(null)
   const washRefs = useRef<(SVGPathElement | null)[]>([])
   const fillRefs = useRef<(SVGGElement | null)[]>([])
@@ -298,22 +304,35 @@ export function BuildingTour() {
                   <EText k={`building.${floor.id}.blurb`} d={BLURBS[floor.id]} />
                 </p>
                 <ul className="mt-4 max-w-lg divide-y divide-ink/10 border-y border-ink/10 md:mt-6">
-                  {floor.items.map((item, j) => (
-                    <li key={item.name} className="flex items-baseline gap-3 py-1.5 md:py-3">
-                      <span className="font-serif text-sm text-ink md:text-base">
-                        <EText k={`floor.${floor.id}.item${j}.name`} d={item.name} />
-                      </span>
-                      <span className="hidden truncate font-body text-sm text-ink-soft lg:inline">
-                        <EText k={`floor.${floor.id}.item${j}.note`} d={item.note} />
-                      </span>
+                  {(picks[floor.id]?.length ? picks[floor.id] : null)?.map((item) => (
+                    <li key={item._id} className="flex items-baseline gap-3 py-1.5 md:py-3">
+                      <span className="font-serif text-sm text-ink md:text-base">{item.name}</span>
+                      {item.desc && (
+                        <span className="hidden truncate font-body text-sm text-ink-soft lg:inline">
+                          {item.desc}
+                        </span>
+                      )}
                       <span className="ml-auto font-serif text-sm text-sienna tabular-nums md:text-base">
-                        <EText
-                          k={`floor.${floor.id}.item${j}.price`}
-                          d={item.price ? `$${item.price}` : ""}
-                        />
+                        {formatPrice(item.price)}
                       </span>
                     </li>
-                  ))}
+                  )) ??
+                    floor.items.map((item, j) => (
+                      <li key={item.name} className="flex items-baseline gap-3 py-1.5 md:py-3">
+                        <span className="font-serif text-sm text-ink md:text-base">
+                          <EText k={`floor.${floor.id}.item${j}.name`} d={item.name} />
+                        </span>
+                        <span className="hidden truncate font-body text-sm text-ink-soft lg:inline">
+                          <EText k={`floor.${floor.id}.item${j}.note`} d={item.note} />
+                        </span>
+                        <span className="ml-auto font-serif text-sm text-sienna tabular-nums md:text-base">
+                          <EText
+                            k={`floor.${floor.id}.item${j}.price`}
+                            d={item.price ? `$${item.price}` : ""}
+                          />
+                        </span>
+                      </li>
+                    ))}
                 </ul>
                 <div className="mt-4 flex flex-wrap gap-2 max-md:[--button-letter-spacing:0.1em] max-md:[--button-text-size:0.68rem] md:mt-7 md:gap-3">
                   <Link

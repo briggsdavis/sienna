@@ -1658,3 +1658,17 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .font-script {
   text-transform: lowercase;
 }
+
+/* Edit mode: editable images show a dashed edge, and a solid one with a pointer on hover. */
+[data-eimage] > * {
+  outline: 2px dashed color-mix(in srgb, var(--color-sienna-bright) 60%, transparent);
+  outline-offset: -2px;
+}
+[data-eimage-hover] > * {
+  outline: 3px solid var(--color-sienna-bright);
+  outline-offset: -3px;
+}
+html.eimage-pointer,
+html.eimage-pointer * {
+  cursor: pointer;
+}

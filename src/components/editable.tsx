@@ -1,12 +1,5 @@
 import { useMutation, useQuery } from "convex/react"
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from "react"
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 import { Link } from "react-router"
 import { ExternalLink } from "@/components/external-link"
 import { WordReveal } from "@/components/word-reveal"
@@ -26,6 +19,7 @@ export function EditModeProvider({ children }: { children: ReactNode }) {
   const me = useQuery(api.access.me)
   const [editing, setEditingState] = useState(() => localStorage.getItem("sm_edit") === "1")
   const isAdmin = !!me
+  useImageClicks(isAdmin && editing)
 
   const setEditing = (value: boolean) => {
     localStorage.setItem("sm_edit", value ? "1" : "0")
@@ -137,6 +131,66 @@ export function EText({
   )
 }
 
+/** Replace handlers for every editable image on screen, keyed by a per-image id. */
+const imageHandlers = new Map<string, () => void>()
+let nextImageId = 0
+
+/** Elements a click should act on as themselves, never as an image replace. */
+const OWN_CLICK = "button, input, textarea, select, label, [contenteditable], [data-edit-ui]"
+
+/** The editable image under a point, looking through overlays and gradients. */
+function imageAt(x: number, y: number) {
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (el.closest(OWN_CLICK)) return null
+    const host = el.closest<HTMLElement>("[data-eimage]")
+    if (host) return host
+  }
+  return null
+}
+
+/**
+ * In edit mode, a click on any editable image (even through a hero's overlay)
+ * opens the file picker. Text, buttons and the edit toolbar keep their clicks.
+ */
+function useImageClicks(editing: boolean) {
+  useEffect(() => {
+    if (!editing) return
+    let hovered: HTMLElement | null = null
+    const setHover = (host: HTMLElement | null) => {
+      if (host === hovered) return
+      hovered?.removeAttribute("data-eimage-hover")
+      host?.setAttribute("data-eimage-hover", "")
+      document.documentElement.classList.toggle("eimage-pointer", !!host)
+      hovered = host
+    }
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.(OWN_CLICK)) return
+      const host = imageAt(e.clientX, e.clientY)
+      const replace = host && imageHandlers.get(host.dataset.eimage ?? "")
+      if (!replace) return
+      e.preventDefault()
+      e.stopPropagation()
+      replace()
+    }
+    let frame = 0
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const own = (e.target as Element | null)?.closest?.(OWN_CLICK)
+        setHover(own ? null : imageAt(e.clientX, e.clientY))
+      })
+    }
+    document.addEventListener("click", onClick, true)
+    document.addEventListener("pointermove", onMove, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      setHover(null)
+      document.removeEventListener("click", onClick, true)
+      document.removeEventListener("pointermove", onMove)
+    }
+  }, [editing])
+}
+
 export function EImage({
   k,
   d,
@@ -156,12 +210,12 @@ export function EImage({
   const reset = useMutation(api.pageContent.reset)
   const upload = useUpload()
   const [busy, setBusy] = useState(false)
+  const [id] = useState(() => `img${nextImageId++}`)
   const src = entry?.image ?? d
   const video = allowVideo && !!entry?.video && !!entry.image
 
-  const replace = async (e: MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
+  const replace = async () => {
+    if (busy) return
     const file = await pickFile(
       allowVideo ? "image/*,video/mp4,video/webm,video/quicktime" : undefined,
     )
@@ -177,22 +231,26 @@ export function EImage({
     }
   }
 
+  // The latest closure, so the document listener always uploads to this page and key.
+  imageHandlers.set(id, replace)
+  useEffect(() => () => void imageHandlers.delete(id), [id])
+
+  if (!editing) return <>{children(src, { video })}</>
+
   return (
-    <>
+    <span data-eimage={id} className="contents">
       {children(src, { video })}
-      {editing && (
-        <span className="absolute top-3 right-3 z-40 flex gap-1.5 font-sans">
-          <button
-            type="button"
-            onClick={replace}
-            className="rounded-full bg-ink/85 px-3 py-1.5 text-xs text-cream shadow-lg hover:bg-sienna"
-          >
-            <i className="ph ph-image mr-1" />
-            {busy ? "Uploading..." : allowVideo ? "Replace image or video" : "Replace image"}
-          </button>
-          {entry?.image && (
+      {(busy || entry?.image) && (
+        <span data-edit-ui className="absolute right-3 bottom-3 z-40 flex gap-1.5 font-sans">
+          {busy && (
+            <span className="rounded-full bg-ink/85 px-3 py-1.5 text-xs text-cream shadow-lg">
+              Uploading...
+            </span>
+          )}
+          {entry?.image && !busy && (
             <button
               type="button"
+              title="Put back the original image"
               onClick={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
@@ -200,12 +258,12 @@ export function EImage({
               }}
               className="rounded-full bg-ink/85 px-3 py-1.5 text-xs text-cream shadow-lg hover:bg-sienna"
             >
-              Reset
+              Reset image
             </button>
           )}
         </span>
       )}
-    </>
+    </span>
   )
 }
 
@@ -331,6 +389,7 @@ function LinkDialog({
 
   return (
     <div
+      data-edit-ui
       className="fixed inset-0 z-[200] flex items-center justify-center bg-ink/50 p-4 font-sans"
       onClick={onClose}
     >
@@ -398,9 +457,12 @@ export function EditToolbar() {
   const { isAdmin, editing, setEditing } = useEditMode()
   if (!isAdmin) return null
   return (
-    <div className="fixed bottom-4 left-4 z-[150] flex items-center gap-2 rounded-full bg-ink/95 py-1.5 pr-1.5 pl-4 font-sans text-sm text-cream shadow-2xl">
+    <div
+      data-edit-ui
+      className="fixed bottom-4 left-4 z-[150] flex items-center gap-2 rounded-full bg-ink/95 py-1.5 pr-1.5 pl-4 font-sans text-sm text-cream shadow-2xl"
+    >
       <span className="hidden sm:inline">
-        {editing ? "Editing: click outlined text, images or buttons" : "Admin"}
+        {editing ? "Editing: click any text, image or button to change it" : "Admin"}
       </span>
       <button
         type="button"
