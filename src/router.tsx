@@ -22,6 +22,7 @@ const AdminLayout = named(() => import("@/admin/layout"), "AdminLayout")
 const Overview = named(() => import("@/admin/overview"), "Overview")
 const InquiriesAdmin = named(() => import("@/admin/inquiries"), "InquiriesAdmin")
 const MenusAdmin = named(() => import("@/admin/menus"), "MenusAdmin")
+const FeaturedAdmin = named(() => import("@/admin/featured"), "FeaturedAdmin")
 const EventsAdmin = named(() => import("@/admin/events"), "EventsAdmin")
 const PagesAdmin = named(() => import("@/admin/pages"), "PagesAdmin")
 const MarketingAdmin = named(() => import("@/admin/marketing"), "MarketingAdmin")
@@ -67,7 +68,8 @@ export const router = createBrowserRouter([
       { path: "inquiries/:kind", element: <InquiriesAdmin /> },
       { path: "menus", element: <Navigate to="/admin/menus/tetto" replace /> },
       { path: "menus/:menu", element: <MenusAdmin /> },
-      { path: "specials", element: <Navigate to="/admin/menus/tetto" replace /> },
+      { path: "featured", element: <FeaturedAdmin /> },
+      { path: "specials", element: <Navigate to="/admin/featured" replace /> },
       { path: "events", element: <EventsAdmin /> },
       { path: "pages", element: <PagesAdmin /> },
       { path: "marketing", element: <MarketingAdmin /> },

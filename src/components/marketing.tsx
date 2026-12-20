@@ -25,48 +25,66 @@ export function AnnouncementBar() {
       (!a.startDate || a.startDate <= today) &&
       (!a.endDate || a.endDate >= today),
   )
-  if (!current) return null
+  // Keep the last announcement on hand so it can fade and fold away after it's dismissed.
+  const [last, setLast] = useState(current)
+  if (current && current._id !== last?._id) setLast(current)
+  // Open one frame after mounting, so the first appearance animates rather than snaps.
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setReady(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
+  const shown = current ?? last
+  if (!shown) return null
+  const open = ready && !!current
 
   const dismiss = () => {
-    const next = [...dismissed, current._id]
+    const next = [...dismissed, shown._id]
     sessionStorage.setItem("sm_dismissed", JSON.stringify(next))
     setDismissed(next)
   }
 
   const cta =
-    current.ctaText &&
-    current.ctaUrl &&
-    (isInternal(current.ctaUrl) ? (
-      <Link to={current.ctaUrl} className="underline underline-offset-4 hover:opacity-80">
-        {current.ctaText}
+    shown.ctaText &&
+    shown.ctaUrl &&
+    (isInternal(shown.ctaUrl) ? (
+      <Link to={shown.ctaUrl} className="underline underline-offset-4 hover:opacity-80">
+        {shown.ctaText}
       </Link>
     ) : (
-      <ExternalLink href={current.ctaUrl} className="underline underline-offset-4 hover:opacity-80">
-        {current.ctaText}
+      <ExternalLink href={shown.ctaUrl} className="underline underline-offset-4 hover:opacity-80">
+        {shown.ctaText}
       </ExternalLink>
     ))
 
   return (
+    // The row grows from zero height while the bar fades in, so the nav below slides
+    // down smoothly instead of jumping; dismissing runs the same motion in reverse.
     <div
-      className={`relative z-[55] ${TONES[current.tone]}`}
+      className={`relative z-[55] grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        open ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0"
+      }`}
       role="region"
       aria-label="Announcement"
+      aria-hidden={!open || undefined}
     >
-      {/* Knockout's capitals sit 0.035em above the centre of its line box; the
+      <div className={`min-h-0 overflow-hidden ${TONES[shown.tone]}`}>
+        {/* Knockout's capitals sit 0.035em above the centre of its line box; the
           uneven padding lowers them so the line reads as vertically centred. */}
-      <div className="mx-auto flex max-w-[1600px] items-center justify-center gap-4 px-10 pt-[calc(0.55rem+0.035em)] pb-[calc(0.55rem-0.035em)] text-center font-knockout text-[1.05rem] leading-none tracking-[0.06em] uppercase">
-        <span>{current.message}</span>
-        {cta && <span className="tracking-[0.12em]">{cta}</span>}
-        {current.dismissible && (
-          <button
-            type="button"
-            onClick={dismiss}
-            aria-label="Dismiss announcement"
-            className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center opacity-70 hover:opacity-100"
-          >
-            <i className="ph ph-x block text-base leading-none" />
-          </button>
-        )}
+        <div className="mx-auto flex max-w-[1600px] items-center justify-center gap-4 px-10 pt-[calc(0.55rem+0.035em)] pb-[calc(0.55rem-0.035em)] text-center font-knockout text-[1.05rem] leading-none tracking-[0.06em] uppercase">
+          <span>{shown.message}</span>
+          {cta && <span className="tracking-[0.12em]">{cta}</span>}
+          {shown.dismissible && (
+            <button
+              type="button"
+              onClick={dismiss}
+              aria-label="Dismiss announcement"
+              className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center opacity-70 hover:opacity-100"
+            >
+              <i className="ph ph-x block text-base leading-none" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

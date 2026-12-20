@@ -209,7 +209,7 @@ function FeaturedDishes() {
             id="featured-dishes"
             className="font-display text-[clamp(1.4rem,calc(5.6vw*var(--site-type-scale)),4.8rem)] leading-[0.9] whitespace-nowrap text-ink uppercase"
           >
-            <EText k="dishes.title" d="Featured" />{" "}
+            <EText k="dishes.signature" d="Signature" />{" "}
             <span className="text-sienna">
               <EText k="dishes.titleAccent" d="Dishes" />
             </span>

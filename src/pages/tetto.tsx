@@ -3,6 +3,7 @@ import { DailySpecials } from "@/components/daily-specials"
 import { DrinkDrawing } from "@/components/drink-drawings"
 import { EImage, ELink, EText, PageContent } from "@/components/editable"
 import { FadeIn } from "@/components/fade-in"
+import { FeaturedDishes } from "@/components/featured-dishes"
 import { FloorIntro } from "@/components/floor-intro"
 import { HappyHour } from "@/components/happy-hour"
 import { RestaurantHero } from "@/components/hero"
@@ -21,6 +22,7 @@ import { FLOORS, unsplash } from "@/lib/site"
 const SHORTCUTS = [
   { label: "Daily Specials", icon: "ph-star", href: "#specials" },
   { label: "Food & Drafts", icon: "ph-beer-stein", href: FLOORS.tetto.menuHref },
+  { label: "Featured Dishes", icon: "ph-fork-knife", href: "#featured-dishes" },
   { label: "Happy Hour", icon: "ph-clock", href: "#happy-hour" },
 ]
 
@@ -101,6 +103,7 @@ export function Tetto() {
         <div id="specials" className="scroll-mt-16 bg-paper">
           <DailySpecials restaurant="tetto" id="rooftop-daily-specials" hideWhenEmpty />
         </div>
+        <FeaturedDishes restaurant="tetto" className="bg-paper text-ink" />
         <BeerOfTheMonth />
         <HappyHour
           eyebrow={<EText k="happy.schedule" d="Tuesday to Friday, 4:30 to 6:30" />}

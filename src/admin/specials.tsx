@@ -26,8 +26,18 @@ import type { Doc } from "../../convex/_generated/dataModel"
 type Restaurant = Doc<"specials">["restaurant"]
 type Special = Doc<"specials"> & { image: string | null }
 
-/** The daily specials block at the top of a restaurant's menu in the admin. */
-export function SpecialsCard({ restaurant }: { restaurant: Restaurant }) {
+/** Most specials a restaurant can have; matches MAX_SPECIALS in convex/specials.ts. */
+const MAX_SPECIALS = 5
+
+/** A restaurant's daily specials, in its column on the admin Featured page. */
+export function SpecialsCard({
+  restaurant,
+  compact = false,
+}: {
+  restaurant: Restaurant
+  /** Narrow column layout: the controls sit on their own line under each special. */
+  compact?: boolean
+}) {
   const specials = useQuery(api.specials.listForAdmin, { restaurant })
   const [editing, setEditing] = useState<Special | "new" | null>(null)
   const setActive = useMutation(api.specials.setActive)
@@ -35,16 +45,26 @@ export function SpecialsCard({ restaurant }: { restaurant: Restaurant }) {
   const remove = useMutation(api.specials.remove)
 
   return (
-    <Card className="mb-5">
+    <Card>
       <div className="flex flex-wrap items-center gap-3 border-b border-ink/10 px-4 py-3">
         <div className="min-w-0 flex-1">
-          <div className="font-semibold">Daily specials</div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-semibold">Daily specials</span>
+            {specials && (
+              <span className="text-xs text-ink-soft">
+                {specials.length} / {MAX_SPECIALS}
+              </span>
+            )}
+          </div>
           <div className="text-xs text-ink-soft">
-            Shown on the menu, on the restaurant page for their days, and on the home page for
-            today.
+            Shown on the menu and on the restaurant page for their days.
           </div>
         </div>
-        <Button size="sm" onClick={() => setEditing("new")}>
+        <Button
+          size="sm"
+          disabled={!specials || specials.length >= MAX_SPECIALS}
+          onClick={() => setEditing("new")}
+        >
           <i className="ph ph-plus" /> Special
         </Button>
       </div>
@@ -55,7 +75,10 @@ export function SpecialsCard({ restaurant }: { restaurant: Restaurant }) {
       ) : (
         <ul className="divide-y divide-ink/5">
           {specials.map((special, index) => (
-            <li key={special._id} className="flex flex-wrap items-center gap-4 px-4 py-3">
+            <li
+              key={special._id}
+              className={`flex flex-wrap items-center px-4 py-3 ${compact ? "gap-3" : "gap-4"}`}
+            >
               {special.image ? (
                 <img src={special.image} alt="" className="h-12 w-16 rounded-md object-cover" />
               ) : (
@@ -88,34 +111,38 @@ export function SpecialsCard({ restaurant }: { restaurant: Restaurant }) {
                   ))}
                 </div>
               </div>
-              <Toggle
-                checked={special.active}
-                onChange={(active) => setActive({ id: special._id, active })}
-                label="Active"
-              />
-              <div className="flex">
-                <IconButton
-                  icon="ph-arrow-up"
-                  label="Move up"
-                  disabled={index === 0}
-                  onClick={() => move({ id: special._id, direction: "up" })}
+              <div className={compact ? "flex w-full items-center justify-between" : "contents"}>
+                <Toggle
+                  checked={special.active}
+                  onChange={(active) => setActive({ id: special._id, active })}
+                  label="Active"
                 />
-                <IconButton
-                  icon="ph-arrow-down"
-                  label="Move down"
-                  disabled={index === specials.length - 1}
-                  onClick={() => move({ id: special._id, direction: "down" })}
-                />
-                <IconButton
-                  icon="ph-pencil-simple"
-                  label="Edit"
-                  onClick={() => setEditing(special)}
-                />
-                <IconButton
-                  icon="ph-trash"
-                  label="Delete"
-                  onClick={() => confirmDelete(`"${special.name}"`) && remove({ id: special._id })}
-                />
+                <div className="flex">
+                  <IconButton
+                    icon="ph-arrow-up"
+                    label="Move up"
+                    disabled={index === 0}
+                    onClick={() => move({ id: special._id, direction: "up" })}
+                  />
+                  <IconButton
+                    icon="ph-arrow-down"
+                    label="Move down"
+                    disabled={index === specials.length - 1}
+                    onClick={() => move({ id: special._id, direction: "down" })}
+                  />
+                  <IconButton
+                    icon="ph-pencil-simple"
+                    label="Edit"
+                    onClick={() => setEditing(special)}
+                  />
+                  <IconButton
+                    icon="ph-trash"
+                    label="Delete"
+                    onClick={() =>
+                      confirmDelete(`"${special.name}"`) && remove({ id: special._id })
+                    }
+                  />
+                </div>
               </div>
             </li>
           ))}

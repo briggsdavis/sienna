@@ -4,6 +4,7 @@ import { EImage, ELink, EText, PageContent, useEditMode } from "@/components/edi
 import { EmporioMeatballs } from "@/components/emporio-meatballs"
 import { EmporioSpecials } from "@/components/emporio-specials"
 import { ExternalLink } from "@/components/external-link"
+import { FeaturedDishes } from "@/components/featured-dishes"
 import { FloorIntro } from "@/components/floor-intro"
 import { HappyHour } from "@/components/happy-hour"
 import { RestaurantHero } from "@/components/hero"
@@ -20,6 +21,7 @@ import { FLOORS, unsplash } from "@/lib/site"
 const SHORTCUTS = [
   { label: "Daily Specials", icon: "ph-star", href: "#specials" },
   { label: "Menu", icon: "ph-list-magnifying-glass", href: FLOORS.emporio.menuHref },
+  { label: "Featured Dishes", icon: "ph-fork-knife", href: "#featured-dishes" },
   { label: "Happy Hour", icon: "ph-clock", href: "#happy-hour" },
   { label: "Catering", icon: "ph-bag", href: "/catering" },
 ]
@@ -156,6 +158,7 @@ export function Emporio() {
           />
         </div>
         <EmporioSpecials />
+        <FeaturedDishes restaurant="emporio" />
         <BowlGuide />
         <Bases />
         <Balls />

@@ -32,6 +32,9 @@ export const listForAdmin = query({
   },
 })
 
+/** Most specials one restaurant can have at once. */
+export const MAX_SPECIALS = 5
+
 const fields = {
   days: v.array(v.number()),
   name: v.string(),
@@ -54,11 +57,16 @@ export const create = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx)
     checkDays(args.days)
-    const last = await ctx.db
+    const existing = await ctx.db
       .query("specials")
       .withIndex("by_restaurant_and_order", (q) => q.eq("restaurant", args.restaurant))
-      .order("desc")
-      .first()
+      .take(MAX_SPECIALS + 1)
+    if (existing.length >= MAX_SPECIALS) {
+      throw new ConvexError(
+        `A restaurant can have up to ${MAX_SPECIALS} specials. Delete one first.`,
+      )
+    }
+    const last = existing[existing.length - 1]
     return await ctx.db.insert("specials", { ...args, order: (last?.order ?? 0) + 1 })
   },
 })

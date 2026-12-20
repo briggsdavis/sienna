@@ -1,7 +1,6 @@
 import { useMutation, useQuery } from "convex/react"
 import { useEffect, useRef, useState } from "react"
-import { useNavigate, useParams } from "react-router"
-import { SpecialsCard } from "@/admin/specials"
+import { Link, useNavigate, useParams } from "react-router"
 import {
   Badge,
   Button,
@@ -88,7 +87,15 @@ export function MenusAdmin() {
         }
       />
       <Tabs items={MENUS} value={menu} onChange={(value) => navigate(`/admin/menus/${value}`)} />
-      {!catering && <SpecialsCard restaurant={menu} />}
+      {!catering && (
+        <p className="mb-5 rounded-lg bg-ink/5 px-4 py-3 text-sm text-ink-soft">
+          Daily specials and featured dishes are set on the{" "}
+          <Link to="/admin/featured" className="font-medium text-sienna underline">
+            Featured
+          </Link>{" "}
+          page. The ⋯ button on a dish is a shortcut to the same spots.
+        </p>
+      )}
 
       {sections === undefined ? (
         <Loading />
@@ -217,7 +224,7 @@ export function MenusAdmin() {
                             confirmDelete(`"${item.name}"`) && deleteItem({ id: item._id })
                           }
                         />
-                        {!catering && <PlacementMenu menu={menu} item={item} items={allItems} />}
+                        {!catering && <PlacementMenu item={item} items={allItems} />}
                       </div>
                     </li>
                   ))}
@@ -250,27 +257,26 @@ export function MenusAdmin() {
 
 type Placement = NonNullable<Doc<"menuItems">["placements"]>[number]
 
-const PLACEMENTS: { value: Placement; label: string; hint: string; mezzoOnly?: boolean }[] = [
+const PLACEMENTS: { value: Placement; label: string; hint: string }[] = [
   {
     value: "homeFeatured",
-    label: "Featured dish on the home page",
-    hint: "One per restaurant, in the Featured Dishes row. Shows a star.",
+    label: "Signature dish",
+    hint: "One per restaurant, in the home page Signature row. Shows a star.",
   },
   {
     value: "homeFloor",
-    label: "Home page restaurant section",
-    hint: "Up to 3 dishes listed beside this restaurant on the home page.",
+    label: "Homepage featured",
+    hint: "Up to 3 dishes beside this floor in the home page building drawing.",
   },
   {
     value: "pageFeatured",
-    label: "Featured on the Mezzo page",
-    hint: "Up to 5 dishes in the Featured dishes block on the Mezzo page.",
-    mezzoOnly: true,
+    label: "Featured dishes",
+    hint: "Up to 5 dishes in the Featured dishes block on this restaurant's page.",
   },
 ]
 
 /** The ⋯ menu on a menu item: choose where else on the site the dish is featured. */
-function PlacementMenu({ menu, item, items }: { menu: MenuKey; item: Item; items: Item[] }) {
+function PlacementMenu({ item, items }: { item: Item; items: Item[] }) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState("")
   const ref = useRef<HTMLDivElement>(null)
@@ -290,7 +296,7 @@ function PlacementMenu({ menu, item, items }: { menu: MenuKey; item: Item; items
     }
   }, [open])
 
-  const options = PLACEMENTS.filter((p) => !p.mezzoOnly || menu === "mezzo")
+  const options = PLACEMENTS
   const holders = (p: Placement) =>
     items.filter((other) => other._id !== item._id && other.placements?.includes(p))
 

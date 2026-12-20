@@ -12,9 +12,10 @@ export const menuKey = v.union(
 )
 
 /**
- * Where a menu item is featured outside its menu: the one dish on the home page's
- * Featured Dishes row, the three dishes in its floor's home-page section, and
- * (Mezzo only) the Featured dishes block on the restaurant page.
+ * Where a menu item is featured outside its menu, as named in the admin:
+ * - homeFeatured: the signature dish, one per restaurant in the home page Signature row
+ * - homeFloor: homepage featured, three per restaurant in the building drawing
+ * - pageFeatured: featured dishes, up to five on the restaurant's own page
  */
 export const placement = v.union(
   v.literal("homeFeatured"),

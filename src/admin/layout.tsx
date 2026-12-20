@@ -10,6 +10,7 @@ import { api } from "../../convex/_generated/api"
 const NAV = [
   { to: "/admin", label: "Overview", icon: "ph-chart-line-up", end: true },
   { to: "/admin/inquiries", label: "Inquiries", icon: "ph-tray" },
+  { to: "/admin/featured", label: "Featured", icon: "ph-star" },
   { to: "/admin/menus", label: "Menus", icon: "ph-book-open-text" },
   { to: "/admin/events", label: "Events", icon: "ph-calendar-dots" },
   { to: "/admin/pages", label: "Pages & SEO", icon: "ph-browsers" },

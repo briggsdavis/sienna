@@ -207,14 +207,14 @@ export const moveItem = mutation({
 /** How many dishes each placement holds per restaurant. */
 const PLACEMENT_LIMITS = { homeFeatured: 1, homeFloor: 3, pageFeatured: 5 } as const
 const PLACEMENT_NAMES = {
-  homeFeatured: "the home page featured dish",
-  homeFloor: "the home page restaurant section",
-  pageFeatured: "the restaurant page featured dishes",
+  homeFeatured: "The signature dish",
+  homeFloor: "Homepage featured",
+  pageFeatured: "Featured dishes",
 } as const
 
 /**
- * Turn a placement on or off for one item. The home page featured dish is one per
- * restaurant, so picking a new one replaces the old; the others have a limit.
+ * Turn a placement on or off for one item. The signature dish is one per restaurant,
+ * so picking a new one replaces the old; the others have a limit.
  */
 export const setPlacement = mutation({
   args: { id: v.id("menuItems"), placement, on: v.boolean() },
@@ -223,9 +223,6 @@ export const setPlacement = mutation({
     const item = await ctx.db.get("menuItems", args.id)
     if (!item) throw new ConvexError("Item not found")
     if (item.menu === "catering") throw new ConvexError("Catering items can't be featured")
-    if (args.placement === "pageFeatured" && item.menu !== "mezzo") {
-      throw new ConvexError("Only Mezzo's page has a featured dishes block")
-    }
     const current = item.placements ?? []
     if (!args.on) {
       await ctx.db.patch("menuItems", item._id, {
