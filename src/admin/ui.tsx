@@ -69,7 +69,13 @@ export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
 }
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={`${CONTROL} ${props.className ?? ""}`} />
+  // The browser's own arrow sits tight to the edge; draw our own with room around it.
+  return (
+    <select
+      {...props}
+      className={`admin-select ${CONTROL} appearance-none pr-10 ${props.className ?? ""}`}
+    />
+  )
 }
 
 export function Field({

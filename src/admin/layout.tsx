@@ -135,7 +135,7 @@ export function AdminLayout() {
             onClick={() => setNavOpen(false)}
           />
         )}
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-10">
+        <main className="admin-main min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-10">
           <div className="mx-auto max-w-6xl">
             <AdminOutlet />
           </div>
@@ -168,7 +168,7 @@ function AdminOutlet() {
         setShown(page)
         window.scrollTo(0, 0)
       },
-      reduce ? 0 : 220,
+      reduce ? 0 : 440,
     )
     return () => clearTimeout(timer)
   }, [leaving, page])
