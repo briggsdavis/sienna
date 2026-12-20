@@ -22,127 +22,141 @@ import {
   useAsync,
   type ImageValue,
 } from "@/admin/ui"
+import { AnnouncementStrip, PopupPanel } from "@/components/marketing"
 import { api } from "../../convex/_generated/api"
 import type { Doc } from "../../convex/_generated/dataModel"
 
 type Popup = Doc<"popups"> & { image: string | null }
 type Announcement = Doc<"announcements">
 
-export function MarketingAdmin() {
+export function PopupsAdmin() {
   const popups = useQuery(api.marketing.listPopups)
-  const announcements = useQuery(api.marketing.listAnnouncements)
   const [popup, setPopup] = useState<Popup | "new" | null>(null)
-  const [announcement, setAnnouncement] = useState<Announcement | "new" | null>(null)
   const removePopup = useMutation(api.marketing.removePopup)
-  const removeAnnouncement = useMutation(api.marketing.removeAnnouncement)
   const setPopupActive = useMutation(api.marketing.setPopupActive)
+
+  return (
+    <>
+      <PageHeader
+        title="Popup"
+        description="An email signup popup. Only one can be live at a time. Signups land in Subscribers."
+        actions={
+          <Button variant="primary" onClick={() => setPopup("new")}>
+            <i className="ph ph-plus" /> New popup
+          </Button>
+        }
+      />
+      {popups === undefined ? (
+        <Loading />
+      ) : popups.length === 0 ? (
+        <Empty>No popups yet.</Empty>
+      ) : (
+        <Card>
+          <ul className="divide-y divide-ink/5">
+            {popups.map((p) => (
+              <li key={p._id} className="flex flex-wrap items-center gap-4 px-4 py-3">
+                {p.image ? (
+                  <img src={p.image} alt="" className="h-12 w-16 rounded-md object-cover" />
+                ) : (
+                  <span className="grid h-12 w-16 place-items-center rounded-md bg-sienna text-[0.6rem] font-semibold text-cream">
+                    Popup
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    {p.name}
+                    {p.active ? <Badge tone="green">Live</Badge> : <Badge>Off</Badge>}
+                  </div>
+                  <div className="truncate text-xs text-ink-soft">
+                    "{p.headline}" • after {p.delaySeconds}s •{" "}
+                    {p.frequencyDays === 0 ? "once per visitor" : `every ${p.frequencyDays} days`} •{" "}
+                    {p.pages.length ? p.pages.join(", ") : "all pages"}
+                  </div>
+                </div>
+                <Toggle
+                  checked={p.active}
+                  onChange={(active) => setPopupActive({ id: p._id, active })}
+                  label="Active"
+                />
+                <IconButton icon="ph-pencil-simple" label="Edit" onClick={() => setPopup(p)} />
+                <IconButton
+                  icon="ph-trash"
+                  label="Delete"
+                  onClick={() => confirmDelete(`popup "${p.name}"`) && removePopup({ id: p._id })}
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {popup && (
+        <PopupModal popup={popup === "new" ? null : popup} onClose={() => setPopup(null)} />
+      )}
+    </>
+  )
+}
+
+export function AnnouncementsAdmin() {
+  const announcements = useQuery(api.marketing.listAnnouncements)
+  const [announcement, setAnnouncement] = useState<Announcement | "new" | null>(null)
+  const removeAnnouncement = useMutation(api.marketing.removeAnnouncement)
   const setAnnouncementActive = useMutation(api.marketing.setAnnouncementActive)
 
   return (
     <>
       <PageHeader
-        title="Popup & announcement bar"
-        description="Promote signups and news without touching code. Only one popup can be active at a time. Signups land in Subscribers."
-      />
-
-      <section className="mb-10">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-semibold">Email popup</h2>
-          <Button size="sm" variant="primary" onClick={() => setPopup("new")}>
-            <i className="ph ph-plus" /> New popup
-          </Button>
-        </div>
-        {popups === undefined ? (
-          <Loading />
-        ) : popups.length === 0 ? (
-          <Empty>No popups yet.</Empty>
-        ) : (
-          <Card>
-            <ul className="divide-y divide-ink/5">
-              {popups.map((p) => (
-                <li key={p._id} className="flex flex-wrap items-center gap-4 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 text-sm font-medium">
-                      {p.name}
-                      {p.active ? <Badge tone="green">Live</Badge> : <Badge>Off</Badge>}
-                    </div>
-                    <div className="truncate text-xs text-ink-soft">
-                      "{p.headline}" • after {p.delaySeconds}s •{" "}
-                      {p.frequencyDays === 0 ? "once per visitor" : `every ${p.frequencyDays} days`}{" "}
-                      • {p.pages.length ? p.pages.join(", ") : "all pages"}
-                    </div>
-                  </div>
-                  <Toggle
-                    checked={p.active}
-                    onChange={(active) => setPopupActive({ id: p._id, active })}
-                    label="Active"
-                  />
-                  <IconButton icon="ph-pencil-simple" label="Edit" onClick={() => setPopup(p)} />
-                  <IconButton
-                    icon="ph-trash"
-                    label="Delete"
-                    onClick={() => confirmDelete(`popup "${p.name}"`) && removePopup({ id: p._id })}
-                  />
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-      </section>
-
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-semibold">Announcement bar</h2>
-          <Button size="sm" variant="primary" onClick={() => setAnnouncement("new")}>
+        title="Announcement bar"
+        description="A thin bar across the top of every page. The first live one in its date range shows."
+        actions={
+          <Button variant="primary" onClick={() => setAnnouncement("new")}>
             <i className="ph ph-plus" /> New announcement
           </Button>
+        }
+      />
+      {announcements === undefined ? (
+        <Loading />
+      ) : announcements.length === 0 ? (
+        <Empty>No announcements yet.</Empty>
+      ) : (
+        <div className="space-y-3">
+          {announcements.map((a) => (
+            <Card key={a._id} className="overflow-hidden">
+              <AnnouncementPreview
+                message={a.message}
+                ctaText={a.ctaText}
+                tone={a.tone}
+                dismissible={a.dismissible}
+              />
+              <div className="flex flex-wrap items-center gap-4 px-4 py-3">
+                <div className="min-w-0 flex-1 text-xs text-ink-soft">
+                  <span className="mr-2 inline-block align-middle">
+                    {a.active ? <Badge tone="green">Live</Badge> : <Badge>Off</Badge>}
+                  </span>
+                  {a.ctaText ? `${a.ctaText} → ${a.ctaUrl}` : "No button"}
+                  {(a.startDate || a.endDate) &&
+                    ` • ${a.startDate ?? "now"} to ${a.endDate ?? "open-ended"}`}
+                </div>
+                <Toggle
+                  checked={a.active}
+                  onChange={(active) => setAnnouncementActive({ id: a._id, active })}
+                  label="Active"
+                />
+                <IconButton
+                  icon="ph-pencil-simple"
+                  label="Edit"
+                  onClick={() => setAnnouncement(a)}
+                />
+                <IconButton
+                  icon="ph-trash"
+                  label="Delete"
+                  onClick={() =>
+                    confirmDelete("this announcement") && removeAnnouncement({ id: a._id })
+                  }
+                />
+              </div>
+            </Card>
+          ))}
         </div>
-        {announcements === undefined ? (
-          <Loading />
-        ) : announcements.length === 0 ? (
-          <Empty>No announcements yet.</Empty>
-        ) : (
-          <Card>
-            <ul className="divide-y divide-ink/5">
-              {announcements.map((a) => (
-                <li key={a._id} className="flex flex-wrap items-center gap-4 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 text-sm font-medium">
-                      <span className="truncate">{a.message}</span>
-                      {a.active ? <Badge tone="green">Live</Badge> : <Badge>Off</Badge>}
-                    </div>
-                    <div className="text-xs text-ink-soft">
-                      {a.ctaText ? `${a.ctaText} → ${a.ctaUrl}` : "No button"}
-                      {(a.startDate || a.endDate) &&
-                        ` • ${a.startDate ?? "now"} to ${a.endDate ?? "open-ended"}`}
-                    </div>
-                  </div>
-                  <Toggle
-                    checked={a.active}
-                    onChange={(active) => setAnnouncementActive({ id: a._id, active })}
-                    label="Active"
-                  />
-                  <IconButton
-                    icon="ph-pencil-simple"
-                    label="Edit"
-                    onClick={() => setAnnouncement(a)}
-                  />
-                  <IconButton
-                    icon="ph-trash"
-                    label="Delete"
-                    onClick={() =>
-                      confirmDelete("this announcement") && removeAnnouncement({ id: a._id })
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-      </section>
-
-      {popup && (
-        <PopupModal popup={popup === "new" ? null : popup} onClose={() => setPopup(null)} />
       )}
       {announcement && (
         <AnnouncementModal
@@ -152,6 +166,35 @@ export function MarketingAdmin() {
       )}
     </>
   )
+}
+
+/** The bar as visitors will see it, with a fake button link. */
+function AnnouncementPreview({
+  message,
+  ctaText,
+  tone,
+  dismissible,
+}: {
+  message: string
+  ctaText?: string
+  tone: Announcement["tone"]
+  dismissible: boolean
+}) {
+  return (
+    <div inert>
+      <AnnouncementStrip
+        message={message || "Your message"}
+        tone={tone}
+        cta={ctaText ? <span className="underline underline-offset-4">{ctaText}</span> : undefined}
+        onDismiss={dismissible ? () => {} : undefined}
+      />
+    </div>
+  )
+}
+
+/** A label over a preview area in an edit dialog. */
+function PreviewLabel() {
+  return <div className="mb-2 text-xs font-medium text-ink-soft">Preview</div>
 }
 
 function PopupModal({ popup, onClose }: { popup: Popup | null; onClose: () => void }) {
@@ -263,6 +306,25 @@ function PopupModal({ popup, onClose }: { popup: Popup | null; onClose: () => vo
       <p className="text-xs text-ink-soft">
         The email field and consent checkbox are always shown. Consent wording is in Settings.
       </p>
+      <div>
+        <PreviewLabel />
+        <div className="overflow-hidden rounded-lg bg-ink/40 p-4">
+          <div className="origin-top-left">
+            <PopupPanel
+              preview
+              onClose={() => {}}
+              popup={{
+                headline: form.headline || "Your headline",
+                body: form.body,
+                image: image.preview ?? popup?.image ?? image.imageUrl ?? null,
+                askName: form.askName,
+                buttonLabel: form.buttonLabel || "Sign up",
+                successMessage: form.successMessage,
+              }}
+            />
+          </div>
+        </div>
+      </div>
       <ErrorText message={error} />
     </Modal>
   )
@@ -313,6 +375,7 @@ function AnnouncementModal({
     <Modal
       title={announcement ? "Edit announcement" : "New announcement"}
       onClose={onClose}
+      wide
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
@@ -370,6 +433,17 @@ function AnnouncementModal({
           label="Visitors can close it"
         />
         <Toggle checked={form.active} onChange={(active) => set({ active })} label="Active" />
+      </div>
+      <div>
+        <PreviewLabel />
+        <div className="overflow-hidden rounded-lg border border-ink/10">
+          <AnnouncementPreview
+            message={form.message}
+            ctaText={form.ctaText}
+            tone={form.tone}
+            dismissible={form.dismissible}
+          />
+        </div>
       </div>
       <ErrorText message={error} />
     </Modal>

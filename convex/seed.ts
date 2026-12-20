@@ -46,6 +46,80 @@ async function seedMenus(ctx: MutationCtx) {
   }
 }
 
+const unsplash = (id: string, width: number) =>
+  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&q=75`
+
+/**
+ * The dishes the site showed before featured spots were set in the admin, matched to
+ * menu items by name. A photo is only added where the item has none, since the
+ * signature and page featured spots show one.
+ */
+const FEATURED_PICKS: Record<
+  "emporio" | "mezzo" | "tetto",
+  {
+    homeFeatured: { name: string; photo: string }
+    homeFloor: string[]
+    pageFeatured: { name: string; photo: string }[]
+  }
+> = {
+  emporio: {
+    homeFeatured: { name: "Build Your Own", photo: unsplash("1529042410759-befb1204b468", 1100) },
+    homeFloor: ["Meatball Hoagie", "Buffalo Fried Chicken Balls", "Jacked Mac Bowl"],
+    pageFeatured: [],
+  },
+  mezzo: {
+    homeFeatured: { name: "Vanilla Crème Brûlée", photo: "/images/mezzo/creme-brulee.webp" },
+    homeFloor: ["Soppressata & Hot Honey", "Crab-Stuffed Ravioli", "Braised Short Rib"],
+    pageFeatured: [
+      { name: "Calamari", photo: "/images/mezzo/calamari.webp" },
+      { name: "Short Rib Pasta", photo: "/images/mezzo/short-rib-pasta.webp" },
+      { name: "Tortino al Cioccolato", photo: "/images/mezzo/chocolate-tortino.webp" },
+    ],
+  },
+  tetto: {
+    homeFeatured: {
+      name: "Whole Pepperoni Pie",
+      photo: unsplash("1565299624946-b28f40a0ae38", 1100),
+    },
+    homeFloor: ["Whole Pepperoni Pie", "Negley's Nectar", "Buffalo Chicken Balls"],
+    pageFeatured: [],
+  },
+}
+
+/** Fill each restaurant's featured spots, unless something on its menu is featured already. */
+async function seedFeatured(ctx: MutationCtx) {
+  for (const [menu, picks] of Object.entries(FEATURED_PICKS) as [
+    keyof typeof FEATURED_PICKS,
+    (typeof FEATURED_PICKS)["mezzo"],
+  ][]) {
+    const items = await ctx.db
+      .query("menuItems")
+      .withIndex("by_menu", (q) => q.eq("menu", menu))
+      .take(1000)
+    if (items.some((item) => item.placements?.length)) continue
+    const placements = new Map<string, ("homeFeatured" | "homeFloor" | "pageFeatured")[]>()
+    const photos = new Map<string, string>()
+    const add = (name: string, placement: "homeFeatured" | "homeFloor" | "pageFeatured") =>
+      placements.set(name, [...(placements.get(name) ?? []), placement])
+    add(picks.homeFeatured.name, "homeFeatured")
+    photos.set(picks.homeFeatured.name, picks.homeFeatured.photo)
+    for (const name of picks.homeFloor) add(name, "homeFloor")
+    for (const pick of picks.pageFeatured) {
+      add(pick.name, "pageFeatured")
+      photos.set(pick.name, pick.photo)
+    }
+    for (const [name, list] of placements) {
+      const item = items.find((i) => i.name === name)
+      if (!item) continue
+      const photo = photos.get(name)
+      await ctx.db.patch("menuItems", item._id, {
+        placements: list,
+        ...(photo && !item.imageId && !item.imageUrl ? { imageUrl: photo } : {}),
+      })
+    }
+  }
+}
+
 async function seedSpecials(ctx: MutationCtx) {
   if (await ctx.db.query("specials").first()) return
   const rows = [
@@ -193,6 +267,7 @@ export const run = internalMutation({
   args: {},
   handler: async (ctx) => {
     await seedMenus(ctx)
+    await seedFeatured(ctx)
     await seedSpecials(ctx)
     await seedEvents(ctx)
     await seedMarketing(ctx)

@@ -1,7 +1,7 @@
 import { useAuthActions } from "@convex-dev/auth/react"
 import { useConvexAuth, useQuery } from "convex/react"
-import { Suspense, useEffect, useState } from "react"
-import { NavLink, Outlet, useLocation } from "react-router"
+import { Suspense, useEffect, useRef, useState } from "react"
+import { NavLink, useLocation, useOutlet } from "react-router"
 import { Button, Field, Input, Loading } from "@/admin/ui"
 import { Seo } from "@/components/seo"
 import { errorMessage } from "@/lib/util"
@@ -13,8 +13,8 @@ const NAV = [
   { to: "/admin/featured", label: "Featured", icon: "ph-star" },
   { to: "/admin/menus", label: "Menus", icon: "ph-book-open-text" },
   { to: "/admin/events", label: "Events", icon: "ph-calendar-dots" },
-  { to: "/admin/pages", label: "Pages & SEO", icon: "ph-browsers" },
-  { to: "/admin/marketing", label: "Popup & banner", icon: "ph-megaphone" },
+  { to: "/admin/announcements", label: "Announcement bar", icon: "ph-megaphone" },
+  { to: "/admin/popup", label: "Popup", icon: "ph-browser" },
   { to: "/admin/subscribers", label: "Subscribers", icon: "ph-envelope-simple" },
   { to: "/admin/settings", label: "Settings", icon: "ph-gear-six" },
 ]
@@ -77,7 +77,13 @@ export function AdminLayout() {
           }`}
         >
           <div className="flex items-center gap-2 px-5 py-5">
-            <img src="/images/brand/sienna-mercato-monogram.png" alt="" className="h-7 w-7" />
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sienna">
+              <img
+                src="/images/brand/sienna-mercato-monogram.png"
+                alt=""
+                className="size-6 brightness-0 invert"
+              />
+            </span>
             <div>
               <div className="text-sm font-semibold">Sienna Mercato</div>
               <div className="text-xs text-ink-soft">Dashboard</div>
@@ -90,14 +96,14 @@ export function AdminLayout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
+                  `admin-nav-link flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
                     isActive
                       ? "bg-sienna/10 font-medium text-sienna"
                       : "text-ink-soft hover:bg-ink/5 hover:text-ink"
                   }`
                 }
               >
-                <i className={`ph ${item.icon} text-lg`} />
+                <i className={`admin-nav-icon ph ${item.icon} text-lg`} />
                 <span className="flex-1">{item.label}</span>
                 {item.to === "/admin/inquiries" && newCount > 0 && (
                   <span className="rounded-full bg-sienna px-1.5 text-[0.65rem] font-semibold text-white">
@@ -131,12 +137,48 @@ export function AdminLayout() {
         )}
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-10">
           <div className="mx-auto max-w-6xl">
-            <Suspense fallback={<Loading />}>
-              <Outlet />
-            </Suspense>
+            <AdminOutlet />
           </div>
         </main>
       </div>
+    </div>
+  )
+}
+
+/** Which admin page a path belongs to; tabs inside one page don't count as a change. */
+const pageOf = (pathname: string) => pathname.split("/")[2] ?? ""
+
+/**
+ * The current admin page. On a page change the old page fades out first, then the new
+ * one fades in and its cards rise into place.
+ */
+function AdminOutlet() {
+  const outlet = useOutlet()
+  const { pathname } = useLocation()
+  const page = pageOf(pathname)
+  const [shown, setShown] = useState(page)
+  const last = useRef(outlet)
+  const leaving = page !== shown
+
+  useEffect(() => {
+    if (!leaving) return
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const timer = setTimeout(
+      () => {
+        setShown(page)
+        window.scrollTo(0, 0)
+      },
+      reduce ? 0 : 220,
+    )
+    return () => clearTimeout(timer)
+  }, [leaving, page])
+
+  // While leaving, keep showing the old page; otherwise remember the live one.
+  if (!leaving) last.current = outlet
+
+  return (
+    <div key={shown} className="admin-page" data-leaving={leaving || undefined}>
+      <Suspense fallback={<Loading />}>{leaving ? last.current : outlet}</Suspense>
     </div>
   )
 }

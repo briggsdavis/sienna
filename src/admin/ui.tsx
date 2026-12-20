@@ -162,7 +162,11 @@ export function Modal({
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-ink/10 bg-white ${className}`}>{children}</div>
+  return (
+    <div className={`admin-card rounded-xl border border-ink/10 bg-white ${className}`}>
+      {children}
+    </div>
+  )
 }
 
 export function PageHeader({

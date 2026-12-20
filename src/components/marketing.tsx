@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Link, useLocation } from "react-router"
 import { ExternalLink } from "@/components/external-link"
 import { SignupForm } from "@/components/signup-form"
@@ -68,23 +68,49 @@ export function AnnouncementBar() {
       aria-label="Announcement"
       aria-hidden={!open || undefined}
     >
-      <div className={`min-h-0 overflow-hidden ${TONES[shown.tone]}`}>
-        {/* Knockout's capitals sit 0.035em above the centre of its line box; the
+      <AnnouncementStrip
+        className="min-h-0 overflow-hidden"
+        message={shown.message}
+        tone={shown.tone}
+        cta={cta}
+        onDismiss={shown.dismissible ? dismiss : undefined}
+      />
+    </div>
+  )
+}
+
+/** The look of the announcement bar, shared with the admin preview. */
+export function AnnouncementStrip({
+  message,
+  tone,
+  cta,
+  onDismiss,
+  className = "",
+}: {
+  message: string
+  tone: keyof typeof TONES
+  cta?: ReactNode
+  /** Shows the close button; omit for a bar visitors can't close. */
+  onDismiss?: () => void
+  className?: string
+}) {
+  return (
+    <div className={`relative ${TONES[tone]} ${className}`}>
+      {/* Knockout's capitals sit 0.035em above the centre of its line box; the
           uneven padding lowers them so the line reads as vertically centred. */}
-        <div className="mx-auto flex max-w-[1600px] items-center justify-center gap-4 px-10 pt-[calc(0.55rem+0.035em)] pb-[calc(0.55rem-0.035em)] text-center font-knockout text-[1.05rem] leading-none tracking-[0.06em] uppercase">
-          <span>{shown.message}</span>
-          {cta && <span className="tracking-[0.12em]">{cta}</span>}
-          {shown.dismissible && (
-            <button
-              type="button"
-              onClick={dismiss}
-              aria-label="Dismiss announcement"
-              className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center opacity-70 hover:opacity-100"
-            >
-              <i className="ph ph-x block text-base leading-none" />
-            </button>
-          )}
-        </div>
+      <div className="mx-auto flex max-w-[1600px] items-center justify-center gap-4 px-10 pt-[calc(0.55rem+0.035em)] pb-[calc(0.55rem-0.035em)] text-center font-knockout text-[1.05rem] leading-none tracking-[0.06em] uppercase">
+        <span>{message}</span>
+        {cta && <span className="tracking-[0.12em]">{cta}</span>}
+        {onDismiss && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Dismiss announcement"
+            className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center opacity-70 hover:opacity-100"
+          >
+            <i className="ph ph-x block text-base leading-none" />
+          </button>
+        )}
       </div>
     </div>
   )
@@ -129,38 +155,7 @@ export function MarketingPopup() {
       className="fixed inset-0 z-[130] flex items-center justify-center bg-ink/60 p-4"
       onClick={() => setOpen(false)}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="popup-title"
-        onClick={(e) => e.stopPropagation()}
-        className={`relative grid w-full max-w-3xl overflow-hidden bg-sienna text-cream shadow-2xl ${popup.image ? "md:grid-cols-2" : ""}`}
-      >
-        {popup.image && (
-          <img src={popup.image} alt="" className="hidden h-full w-full object-cover md:block" />
-        )}
-        <div className="p-8 md:p-10">
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close"
-            className="absolute top-4 right-4 text-cream/80 hover:text-cream"
-          >
-            <i className="ph ph-x text-2xl" />
-          </button>
-          <h2 id="popup-title" className="font-display text-5xl leading-[0.9]">
-            {popup.headline}
-          </h2>
-          <p className="mt-4 font-body text-lg leading-relaxed text-cream/85">{popup.body}</p>
-          <SignupForm
-            source="popup"
-            tone="sienna"
-            askName={popup.askName}
-            buttonLabel={popup.buttonLabel}
-            successMessage={popup.successMessage}
-          />
-        </div>
-      </div>
+      <PopupPanel popup={popup} onClose={() => setOpen(false)} />
     </div>
   )
 }
@@ -193,6 +188,66 @@ export function ConsentBanner() {
         >
           Accept
         </button>
+      </div>
+    </div>
+  )
+}
+
+type PopupContent = {
+  headline: string
+  body: string
+  image: string | null
+  askName: boolean
+  buttonLabel: string
+  successMessage: string
+}
+
+/** The popup card itself, shared with the admin preview (where the form is inert). */
+export function PopupPanel({
+  popup,
+  onClose,
+  preview = false,
+}: {
+  popup: PopupContent
+  onClose: () => void
+  preview?: boolean
+}) {
+  return (
+    <div
+      role={preview ? undefined : "dialog"}
+      aria-modal={preview ? undefined : true}
+      aria-labelledby={preview ? undefined : "popup-title"}
+      onClick={(e) => e.stopPropagation()}
+      className={`relative grid w-full max-w-3xl overflow-hidden bg-sienna text-cream shadow-2xl ${popup.image ? "md:grid-cols-2" : ""}`}
+    >
+      {popup.image && (
+        <img src={popup.image} alt="" className="hidden h-full w-full object-cover md:block" />
+      )}
+      <div className="p-8 md:p-10">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute top-4 right-4 text-cream/80 hover:text-cream"
+        >
+          <i className="ph ph-x text-2xl" />
+        </button>
+        <h2
+          id={preview ? undefined : "popup-title"}
+          className="font-display text-5xl leading-[0.9]"
+        >
+          {popup.headline}
+        </h2>
+        <p className="mt-4 font-body text-lg leading-relaxed text-cream/85">{popup.body}</p>
+        <div inert={preview || undefined}>
+          <SignupForm
+            source="popup"
+            tone="sienna"
+            askName={popup.askName}
+            buttonLabel={popup.buttonLabel}
+            successMessage={popup.successMessage}
+          />
+        </div>
       </div>
     </div>
   )

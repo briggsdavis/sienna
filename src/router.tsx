@@ -24,8 +24,8 @@ const InquiriesAdmin = named(() => import("@/admin/inquiries"), "InquiriesAdmin"
 const MenusAdmin = named(() => import("@/admin/menus"), "MenusAdmin")
 const FeaturedAdmin = named(() => import("@/admin/featured"), "FeaturedAdmin")
 const EventsAdmin = named(() => import("@/admin/events"), "EventsAdmin")
-const PagesAdmin = named(() => import("@/admin/pages"), "PagesAdmin")
-const MarketingAdmin = named(() => import("@/admin/marketing"), "MarketingAdmin")
+const AnnouncementsAdmin = named(() => import("@/admin/marketing"), "AnnouncementsAdmin")
+const PopupsAdmin = named(() => import("@/admin/marketing"), "PopupsAdmin")
 const SubscribersAdmin = named(() => import("@/admin/subscribers"), "SubscribersAdmin")
 const SettingsAdmin = named(() => import("@/admin/settings"), "SettingsAdmin")
 const AccessAdmin = named(() => import("@/admin/access"), "AccessAdmin")
@@ -71,8 +71,9 @@ export const router = createBrowserRouter([
       { path: "featured", element: <FeaturedAdmin /> },
       { path: "specials", element: <Navigate to="/admin/featured" replace /> },
       { path: "events", element: <EventsAdmin /> },
-      { path: "pages", element: <PagesAdmin /> },
-      { path: "marketing", element: <MarketingAdmin /> },
+      { path: "marketing", element: <Navigate to="/admin/announcements" replace /> },
+      { path: "announcements", element: <AnnouncementsAdmin /> },
+      { path: "popup", element: <PopupsAdmin /> },
       { path: "subscribers", element: <SubscribersAdmin /> },
       { path: "settings", element: <SettingsAdmin /> },
       { path: "access", element: <AccessAdmin /> },
@@ -81,12 +82,16 @@ export const router = createBrowserRouter([
 ])
 
 // Every in-app navigation runs as a view transition, so pages blur across (see index.css).
+// Moves within the admin skip it: the admin layout fades its own pages (see AdminOutlet).
 const navigate = router.navigate.bind(router)
-router.navigate = ((to: Parameters<typeof navigate>[0], opts?: Parameters<typeof navigate>[1]) =>
-  typeof to === "number"
-    ? navigate(to)
-    : // Links pass viewTransition: undefined explicitly, so default it after the spread.
-      navigate(to, {
-        ...opts,
-        viewTransition: opts?.viewTransition ?? true,
-      })) as typeof router.navigate
+const isAdmin = (path: string | undefined) => path?.startsWith("/admin") ?? false
+router.navigate = ((to: Parameters<typeof navigate>[0], opts?: Parameters<typeof navigate>[1]) => {
+  if (typeof to === "number") return navigate(to)
+  const target = typeof to === "string" ? to : (to?.pathname ?? undefined)
+  const withinAdmin = isAdmin(router.state.location.pathname) && isAdmin(target)
+  // Links pass viewTransition: undefined explicitly, so default it after the spread.
+  return navigate(to, {
+    ...opts,
+    viewTransition: opts?.viewTransition ?? !withinAdmin,
+  })
+}) as typeof router.navigate
